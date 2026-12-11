@@ -938,12 +938,17 @@ engines:
   - name: etymonline
     engine: xpath
     paging: true
-    search_url: https://etymonline.com/search?page={pageno}&q={query}
-    url_xpath: //a[contains(@class, "word__name--")]/@href
-    title_xpath: //a[contains(@class, "word__name--")]
-    content_xpath: //section[contains(@class, "word__defination")]
+    search_url: https://www.etymonline.com/search?page={pageno}&q={query}
+    results_xpath: //div[div/a[starts-with(@title, "Origin and meaning of")]][.//section]
+    url_xpath: ./div/a/@href
+    title_xpath: ./div/a/div/span
+    content_xpath: .//section
     first_page_num: 1
     shortcut: et
+    # Cloudflare challenge, see outgoing.browser_solver (a browser visit takes
+    # 10-40 sec)
+    browser_solver: clearance
+    timeout: 15.0
     categories: [dictionaries]
     about:
       website: https://www.etymonline.com/
