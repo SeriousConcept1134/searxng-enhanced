@@ -46,6 +46,19 @@
 
     <nav id="links_on_top">
       {%- from 'simple/icons.html' import icon_big -%}
+      {%- block linkto_theme -%}
+        {%- if endpoint != 'preferences' and not preferences.key_value_settings['simple_style'].locked -%}
+          {#- Theme toggle: switches between light and the preferred dark style (dark or black) -#}
+          {%- set current_style = preferences.get_value('simple_style') or 'auto' -%}
+          {%- set preferred_dark = current_style if current_style in ('dark', 'black') else request.cookies.get('preferred_dark_style', 'dark') -%}
+          {%- set is_dark = current_style in ('dark', 'black') -%}
+          <a id="theme-toggle" href="#" class="link_on_top_theme hide_if_nojs{% if is_dark %} is-dark{% endif %}" {{- ' ' -}}
+             data-text-light="{{ _('Light mode') }}" data-text-dark="{{ _('Dark mode') }}" data-text-black="{{ _('Black mode') }}">
+            {{- icon_big('moon') }}{{ icon_big('sunny') -}}
+            <span>{% if is_dark %}{{ _('Light mode') }}{% elif preferred_dark == 'black' %}{{ _('Black mode') }}{% else %}{{ _('Dark mode') }}{% endif %}</span>
+          </a>
+        {%- endif -%}
+      {%- endblock -%}
       {%- block linkto_about -%}
         <a href="{{ url_for('info', pagename='about') }}" class="link_on_top_about">{{ icon_big('information-circle') }}<span>{{ _('About') }}</span></a>
       {%- endblock -%}

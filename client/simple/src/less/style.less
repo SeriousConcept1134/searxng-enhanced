@@ -817,6 +817,23 @@ summary.title {
     }
   }
 
+  // theme toggle: show the moon in light mode and the sun in dark mode
+  #theme-toggle {
+    svg:last-of-type {
+      display: none;
+    }
+
+    &.is-dark {
+      svg:first-of-type {
+        display: none;
+      }
+
+      svg:last-of-type {
+        display: inline;
+      }
+    }
+  }
+
   a,
   a:link *,
   a:hover *,

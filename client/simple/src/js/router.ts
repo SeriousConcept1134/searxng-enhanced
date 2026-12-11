@@ -7,6 +7,10 @@ ready(() => {
   document.documentElement.classList.remove("no-js");
   document.documentElement.classList.add("js");
 
+  if (document.getElementById("theme-toggle")) {
+    void import("./main/theme.ts");
+  }
+
   listen("click", ".close", function (this: HTMLElement) {
     (this.parentNode as HTMLElement)?.classList.add("invisible");
   });
