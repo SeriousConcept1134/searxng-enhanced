@@ -1,0 +1,115 @@
+# Upstream Merge History (SearXNG Dev Branch)
+
+This document tracks how upstream changes from `searxng/searxng` (master) are
+brought into the `dev` branch of this fork.
+
+---
+
+## 2026-12: Re-implementation on upstream master `810901eb5`
+
+The fork was 9 months behind upstream (663 upstream commits) and upstream had
+reworked large parts the fork depends on (curl_cffi network stack, typed
+Video/Image results, preferences, Google/Bing engines, container build).
+Instead of rebasing the 65 commits of the fork one by one, every feature was
+re-implemented as one commit on top of upstream master `810901eb5`, using the
+old `dev` branch as the specification.
+
+The old `dev` branch is preserved as tag **`dev-pre-rebase-2026-12`**.
+
+### Ported features
+
+| Commit | Notes |
+| :--- | :--- |
+| `[feat] simple theme: add a dynamic light / dark theme toggle` | Inline script moved to `main/theme.ts` (inline scripts are blocked by a `script-src 'self'` CSP). |
+| `[feat] search: add results-per-page selector to video and image search` | Page stitching (`searx/search/multipaging.py`) uses the engine's `page_size`, follows next-page tokens correctly and extends the engine timeout by the number of pages. |
+| `[feat] simple theme: add video grid view and grid size sliders` | Grid view and sizes are preferences (cookies, preferences URL, settings.yml defaults). |
+| `[feat] simple theme: lazy load embedded videos and prevent autoplay` | Builds on upstream's YouTube referrer policy fix (Error 153). |
+| `[feat] search: highlight the category of bang searches and purge bangs` | Only the bangs the server parsed are purged (no engine list in the client settings). |
+| `[fix] simple theme: keep the selected category when a filter changes` | |
+| `[feat] preferences: save the preferences without leaving the page` | Restores engine descriptions, enable/disable all engines and copy hash, which the old implementation had removed. |
+| `[feat] simple theme: truncate long result descriptions` | Split by a DOM range; also applied to results of the infinite scroll plugin. |
+| `[feat] simple theme: emphasize keywords and add a highlighting switch` | The switch is a preference. |
+| `[mod] simple theme: refresh image results, thumbnails and pagination` | Adapted to upstream's new thumbnail layout. |
+| `[mod] ci: build the fork's container image with container/Dockerfile` | Upstream merged the builder/dist Dockerfiles. |
+| `[doc] README: replace README.rst by the README.md of the fork` | |
+| `[fix] youtube_noapi: restore descriptions and fix paging` | Also fixes upstream's `KeyError: 'lengthText'` on the next page. |
+| `[fix] wikicommons: show the thumbnail of video results` | |
+
+### Not ported
+
+| Change of the old `dev` branch | Reason |
+| :--- | :--- |
+| Google engines (Android GSA user agents and parsing, thumbnails, high-res YouTube thumbnails, Google News article URLs) | Upstream dropped the GSA user agents. In December 2026 both implementations fail: upstream's requests get HTTP 403 (upstream issue #6835), the GSA requests get HTTP 200 but the parser finds no results. Google needs a new fix. |
+| Bing Images: removal of PUA characters | Upstream's reworked engine (internal API) no longer returns these characters. |
+| Wikicommons: `iiurlwidth=250` | Wikimedia now rounds thumbnail sizes to standard widths, no more HTTP 429. |
+| `gsa_useragents.txt` changes | File removed upstream. |
+| Cherry-picked upstream commits (see below) | Contained in upstream master. |
+
+---
+
+## 2026-03-23: Cherry-picks from upstream
+
+Local hashes refer to the old `dev` branch (tag `dev-pre-rebase-2026-12`).
+
+**Date of Analysis**: 2026-03-23
+**Status**: 11 commits analyzed. 8 merged (5 with manual conflict resolution), 3 skipped.
+
+---
+
+### 1. Merged Commits (Clean)
+
+The following commits were identified as cleanly mergeable and were cherry-picked directly.
+
+| Upstream Hash | Local Hash | Description |
+| :--- | :--- | :--- |
+| `6c7e9c197` | `90050d4a4` | [upd] github-actions: Bump actions/cache from 5.0.3 to 5.0.4 |
+| `8ad72872b` | `7f3bd3154` | [upd] github-actions: Bump github/codeql-action from 4.32.6 to 4.33.0 |
+| `c589b56d6` | `b79e11eb5` | [upd] web-client (simple): Bump the minor group |
+
+---
+
+### 2. Merged Commits (Conflict Resolution)
+
+The following commits required manual intervention to preserve fork-specific enhancements.
+
+#### [feat] Autocomplete focus/blur (`5ab3ef774`)
+*   **Local Hash**: `643a01d40`
+*   **Resolution**: 
+    *   **Preserved**: `form?.requestSubmit()` from our fork to ensure category synchronization (e.g., staying in Videos category) remains functional.
+    *   **Adopted**: Focus/Blur logic (auto-open/close) and Escape key support from upstream.
+    *   **Rejected**: Upstream's `form?.submit()` which bypasses custom listeners.
+
+#### [enh] Rework bing engine (`6521190bb`)
+*   **Local Hash**: `df1b998cf`
+*   **Resolution**:
+    *   **Adopted**: Upstream's new shared locale logic (`mkt` parameter and header-based market settings) and updated XPath selectors for Web, News, and Video results.
+    *   **Preserved**: Fork-specific sanitization in `bing_images.py` (PUA character removal) and the Zero-Width Space hack (`\u200B`) which prevents descriptions from being stripped when they match titles.
+
+#### [upd] Bump vite in /client/simple (`3810dc9d1`)
+*   **Local Hash**: `398501bc4`
+*   **Resolution**:
+    *   **Manual Update**: Manually updated `package.json` to version `8.0.0` and regenerated `package-lock.json`.
+    *   **Asset Rebuild**: Cleaned `searx/static/themes/simple/` and ran `./manage themes.all` to generate fresh assets. This was necessary because upstream's pre-built assets conflict with our custom UI source code.
+
+#### [fix] google: switch to using "Google App" for Android useragent (`2c1ce3b`)
+*   **Local Hash**: `9738511ac`
+*   **Resolution**:
+    *   **Adopted**: Resolved all conflicts in `google.py` in favor of the upstream commit's version to maintain compatibility with the new Android User Agent layout.
+
+#### [fix] google engine - don't set __Secure-ENID in the HTTP header (`c4f51aa`)
+*   **Local Hash**: `c96bbfc8a`
+*   **Resolution**:
+    *   **Manual Application**: The header was surgically removed from our refactored `google.py` implementation.
+    *   **Adopted**: Upstream's optimization to remove the redundant `__Secure-ENID` header, as the Android GSA parsing logic only requires the User-Agent.
+
+---
+
+### 3. Skipped Commits
+
+The following commits were skipped because the fork contains superior or incompatible implementations.
+
+| Upstream Hash | Description | Reasoning |
+| :--- | :--- | :--- |
+| `2bb8ac17c` | [fix] Youtube referrerpolicy | Fork has a more robust implementation for video player embedding and policy. |
+| `4c4ed4b19` | [fix] google engine thumbnails | Fork has enhanced thumbnail extraction and multi-paging logic that supersedes this. |
+| `2bf5f00e7` | [build] /static | Upstream pre-built static assets are based on master; we generate our own based on fork changes. |
