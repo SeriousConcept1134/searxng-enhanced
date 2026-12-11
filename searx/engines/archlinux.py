@@ -12,13 +12,18 @@ from urllib.parse import urlencode, urljoin, urlparse
 
 import babel
 
+from searx.enginelib import EngineCache
 from searx.enginelib.traits import EngineTraits
+from searx.exceptions import SearxEngineCaptchaException
 from searx.locales import language_tag
+from searx.network import get
 from searx.utils import (
+    eval_xpath,
     eval_xpath_getindex,
     eval_xpath_list,
     extract_text,
     searxng_useragent,
+    solve_anubis,
 )
 
 about = {
@@ -36,6 +41,31 @@ paging = True
 main_wiki = "wiki.archlinux.org"
 language_support = True
 
+CACHE: EngineCache
+"""Cache for the cookies of the solved Anubis challenge of :py:obj:`main_wiki`."""
+
+
+def setup(engine_settings: dict[str, str]) -> bool:
+    global CACHE  # pylint: disable=global-statement
+    CACHE = EngineCache(engine_settings["name"])
+    return True
+
+
+def anubis_cookies() -> dict[str, str]:
+    """wiki.archlinux.org is protected by Anubis (proof of work), the cookies of
+    the solved challenge are cached."""
+    cookies = CACHE.get("cookies")
+    if not cookies:
+        # the search page is protected (the start page is not)
+        url = f"https://{main_wiki}/index.php?" + urlencode({"search": "anubis", "title": "Special:Search"})
+        headers = {"User-Agent": searxng_useragent()}
+        challenge_resp = get(url, headers=headers)
+        if not eval_xpath(challenge_resp.html(), "//script[@id='anubis_challenge']"):
+            return {}
+        cookies = solve_anubis(challenge_resp, headers=headers)
+        CACHE.set("cookies", cookies)
+    return cookies
+
 
 def request(query, params):
 
@@ -47,10 +77,12 @@ def request(query, params):
 
     if netloc == main_wiki:
         eng_lang: str = traits.get_language(sxng_lang, "English")  # type: ignore
-        query += " (" + eng_lang + ")"
-        # wiki.archlinux.org is protected by anubis
-        # - https://github.com/searxng/searxng/issues/4646#issuecomment-2817848019
+        # the titles of translated pages end with the language, e.g. "Systemd
+        # (Deutsch)", English pages have no suffix
+        if eng_lang != "English":
+            query += " (" + eng_lang + ")"
         params["headers"]["User-Agent"] = searxng_useragent()
+        params["cookies"] = anubis_cookies()
     elif netloc == "wiki.archlinuxcn.org":
         base_url = "https://" + netloc + "/wzh/index.php?"
 
@@ -70,6 +102,11 @@ def response(resp):
 
     results = []
     dom = resp.html()  # type: ignore
+
+    if eval_xpath(dom, "//script[@id='anubis_challenge']"):
+        # the cookies of the solved challenge have expired
+        CACHE.set("cookies", None)
+        raise SearxEngineCaptchaException(message="Anubis challenge", suspended_time=0)
 
     # get the base URL for the language in which request was made
     sxng_lang = resp.search_params["searxng_locale"].split("-")[0]
@@ -112,10 +149,6 @@ def fetch_traits(engine_traits: EngineTraits):
        },
 
     """
-    # pylint: disable=import-outside-toplevel
-
-    from searx.network import get  # see https://github.com/searxng/searxng/issues/762
-
     engine_traits.custom["wiki_netloc"] = {}
     engine_traits.custom["title"] = {}
 
