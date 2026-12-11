@@ -282,6 +282,7 @@ SCHEMA: dict[str, t.Any] = {
         'browser_solver': {
             'url': SettingsValue((None, False, str), ''),
             'timeout': SettingsValue(int, 60),
+            'db_url': SettingsValue((None, False, str), ''),
         },
     },
     'plugins': SettingsValue(dict, {}),

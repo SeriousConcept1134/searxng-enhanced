@@ -3,6 +3,8 @@
 
 import io
 import json
+import os
+import tempfile
 import typing as t
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -37,16 +39,14 @@ def _resp(text: str, status: int = 200, url: str = "https://example.org/search?q
 
 
 class FakeCache:  # pylint: disable=too-few-public-methods
-    store: dict = {}
-
-    def __init__(self, name):
-        self.name = name
+    def __init__(self):
+        self.store: dict = {}
 
     def get(self, key, default=None):
-        return self.store.get((self.name, key), default)
+        return self.store.get(key, default)
 
     def set(self, key, value, expire=None):  # pylint: disable=unused-argument
-        self.store[(self.name, key)] = value
+        self.store[key] = value
         return True
 
 
@@ -98,12 +98,13 @@ class TestEngineSettings(SearxTestCase):
 
 
 @patch("searx.browser_solver.get_setting", _settings)
-@patch("searx.browser_solver.EngineCache", FakeCache)
 class TestRender(SearxTestCase):
 
     def setUp(self):
         super().setUp()
-        FakeCache.store = {}
+        cache = patch("searx.browser_solver._cache", return_value=FakeCache())
+        cache.start()
+        self.addCleanup(cache.stop)
         self.engine = SimpleNamespace(name="eng", browser_solver="clearance", browser_solver_wait=10)
         self.params = _params({"method": "GET", "url": "https://example.org/search?q=x", "headers": {}, "cookies": {}})
 
@@ -153,3 +154,29 @@ class TestRender(SearxTestCase):
         ):
             with self.assertRaises(SearxEngineCaptchaException):
                 browser_solver.render(self.engine, self.params)
+
+
+class TestCache(SearxTestCase):
+
+    def setUp(self):
+        super().setUp()
+        tmpdir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        self.addCleanup(tmpdir.cleanup)
+        self.db_url = os.path.join(tmpdir.name, "browser_solver.db")
+        self.addCleanup(setattr, browser_solver, "_CACHE", None)
+        browser_solver._CACHE = None
+
+    def test_cookies_are_kept_in_db_url(self):
+        settings = {"outgoing.browser_solver.db_url": self.db_url}
+        with patch("searx.browser_solver.get_setting", lambda name, default=None: settings.get(name, default)):
+            browser_solver._cache().set(
+                "eng", {"user_agent": "Mozilla/5.0 Chrome", "cookies": {"cf_clearance": "abc"}}, expire=60
+            )
+            # a new process, e.g. after the container was recreated
+            browser_solver._CACHE = None
+            params = _params({"headers": {}, "cookies": {}})
+            browser_solver.apply_clearance("eng", params)
+
+        self.assertTrue(os.path.exists(self.db_url))
+        self.assertEqual(params["headers"]["User-Agent"], "Mozilla/5.0 Chrome")
+        self.assertEqual(params["cookies"], {"cf_clearance": "abc"})

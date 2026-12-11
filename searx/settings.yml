@@ -237,11 +237,13 @@ outgoing:
   #
   # Browser solver for JavaScript challenges (e.g. FlareSolverr): engines with
   # "browser_solver: clearance|render" pass the challenges of their origin with
-  # a real browser, see searx/browser_solver.py
+  # a real browser, see searx/browser_solver.py.  The browser's cookies are
+  # stored in the SQLite database db_url (default: in the temporary directory).
   #
   #  browser_solver:
   #    url: http://flaresolverr:8191/v1
   #    timeout: 60
+  #    db_url: /var/cache/searxng/browser_solver.db
 
 
 # Plugin configuration, for more details see

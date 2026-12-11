@@ -15,6 +15,11 @@ The solver is enabled in ``settings.yml`` by the URL of its API:
      browser_solver:
        url: http://flaresolverr:8191/v1
        timeout: 60
+       db_url: /var/cache/searxng/browser_solver.db
+
+The cookies of the browser are stored in the SQLite database ``db_url``.  If
+unset, the database is created in the temporary directory (in a container it is
+lost when the container is recreated).
 
 An engine uses the solver if ``browser_solver`` is set in its settings:
 
@@ -48,7 +53,7 @@ import urllib.error
 import urllib.request
 
 from searx import get_setting, logger
-from searx.enginelib import EngineCache
+from searx.cache import ExpireCacheCfg, ExpireCacheSQLite
 from searx.exceptions import SearxEngineAPIException, SearxEngineCaptchaException
 from searx.extended_types import SXNG_Response
 
@@ -73,6 +78,8 @@ CHALLENGE_TITLES = (
 
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
+
+_CACHE: ExpireCacheSQLite | None = None
 
 
 def solver_url() -> str:
@@ -128,14 +135,26 @@ def _lock(engine_name: str) -> threading.Lock:
         return _locks.setdefault(engine_name, threading.Lock())
 
 
-def _cache(engine_name: str) -> EngineCache:
-    return EngineCache(engine_name)
+def _cache() -> ExpireCacheSQLite:
+    """Cache of the browser's cookies and User-Agent, the key is the name of
+    the engine."""
+    global _CACHE  # pylint: disable=global-statement
+    if _CACHE is None:
+        _CACHE = ExpireCacheSQLite.build_cache(
+            ExpireCacheCfg(
+                name="BROWSER_SOLVER",
+                db_url=get_setting("outgoing.browser_solver.db_url", "") or "",
+                MAX_VALUE_LEN=1024 * 100,
+                MAXHOLD_TIME=CLEARANCE_EXPIRE,
+            )
+        )
+    return _CACHE
 
 
 def apply_clearance(engine_name: str, params: "OnlineParams") -> None:
     """Send the request with the User-Agent and the cookies of the browser's
     last visit (if any)."""
-    clearance: dict[str, t.Any] | None = _cache(engine_name).get("browser_solver_clearance")
+    clearance: dict[str, t.Any] | None = _cache().get(engine_name)
     if not clearance:
         return
     params["headers"]["User-Agent"] = clearance["user_agent"]
@@ -184,8 +203,8 @@ def render(engine: "Engine | t.Any", params: "OnlineParams") -> SXNG_Response:
     with _lock(engine.name):
         solution = solve(engine, url)
 
-    _cache(engine.name).set(
-        "browser_solver_clearance",
+    _cache().set(
+        engine.name,
         {
             "user_agent": solution.get("userAgent", ""),
             "cookies": {c["name"]: c["value"] for c in solution.get("cookies", [])},
