@@ -81,6 +81,7 @@ from searx.webutils import (
     group_engines_in_tab,
 )
 from searx.webadapter import (
+    get_displayed_categories,
     get_search_query_from_webapp,
     get_selected_categories,
     parse_lang,
@@ -782,7 +783,8 @@ def search():
         'results.html',
         results = results,
         q=sxng_request.form['q'],
-        selected_categories = search_query.categories,
+        selected_categories = get_displayed_categories(search_query.engineref_list),
+        query_bangs = [part for part in raw_text_query.query_parts if part.startswith('!')],
         pageno = search_query.pageno,
         results_per_page = search_query.results_per_page,
         is_video_search = search_query.is_video_search,

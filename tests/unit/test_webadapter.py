@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # pylint: disable=missing-module-docstring,disable=missing-class-docstring,invalid-name
 
+from types import SimpleNamespace
+from unittest.mock import patch
+
 import searx.plugins
 
 from searx.engines import engines
 from searx.preferences import Preferences
 from searx.search.models import EngineRef
-from searx.webadapter import validate_engineref_list
+from searx.webadapter import get_displayed_categories, validate_engineref_list
 
 from tests import SearxTestCase
 
@@ -38,3 +41,20 @@ class ValidateQueryCase(SearxTestCase):
         self.assertEqual(len(valid), 1)
         self.assertEqual(len(unknown), 0)
         self.assertEqual(len(invalid_token), 0)
+
+
+class DisplayedCategoriesTestCase(SearxTestCase):
+
+    def test_displayed_categories(self):
+        fake_engines = {
+            "yt": SimpleNamespace(categories=["videos", "music"]),
+            "go": SimpleNamespace(categories=["general", "web"]),
+        }
+        with patch("searx.webadapter.engines", fake_engines):
+            # engines selected by a bang: the first category of the engine
+            self.assertEqual(get_displayed_categories([EngineRef("yt", "none")]), ["videos"])
+            self.assertEqual(
+                get_displayed_categories([EngineRef("yt", "none"), EngineRef("go", "none")]), ["general", "videos"]
+            )
+            # engines selected by a category
+            self.assertEqual(get_displayed_categories([EngineRef("yt", "music")]), ["music"])

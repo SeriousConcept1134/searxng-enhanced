@@ -15,6 +15,19 @@ const categoryButtons: HTMLButtonElement[] = Array.from(
   document.querySelectorAll<HTMLButtonElement>("#categories_container button.category")
 );
 
+// The bangs (``!yt``, ``!images``, ``!!g`` ..) of the current query, a bang
+// selects the engines / category and would override the category the user
+// switches to.
+const queryBangs: Set<string> = new Set(searchInput.dataset.bangs?.split(" "));
+
+const WHITESPACE = /\s+/;
+
+const purgeBangs = (query: string): string =>
+  query
+    .split(WHITESPACE)
+    .filter((part) => !queryBangs.has(part))
+    .join(" ");
+
 // focus search input on large screens
 if (!(isMobile || isResultsPage)) {
   searchInput.focus();
@@ -50,6 +63,8 @@ for (const button of categoryButtons) {
     for (const categoryButton of categoryButtons) {
       categoryButton.classList.toggle("selected", categoryButton === button);
     }
+
+    searchInput.value = purgeBangs(searchInput.value);
   });
 }
 

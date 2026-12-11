@@ -234,6 +234,20 @@ def is_category_search(engineref_list: List[EngineRef], category: str) -> bool:
     return True
 
 
+def get_displayed_categories(engineref_list: List[EngineRef]) -> List[str]:
+    """Categories of the search shown as selected in the category bar.  An
+    engine selected by its bang (e.g. ``!yt``) is queried in category ``none``,
+    for this engine its first category is shown as selected."""
+    selected = set()
+    for engineref in engineref_list:
+        engine = engines.get(engineref.name)
+        if engineref.category == 'none' and engine and engine.categories:
+            selected.add(engine.categories[0])
+        else:
+            selected.add(engineref.category)
+    return sorted(selected)
+
+
 def parse_results_per_page(
     preferences: Preferences, engineref_list: List[EngineRef]
 ) -> Tuple[bool, bool, Optional[int]]:
