@@ -78,11 +78,12 @@ class OnlineCurrencyProcessor(OnlineProcessor):
         if to_currency == "$":
             to_currency = "$ us"
 
-        from_iso4217 = from_currency
+        # ISO 4217 codes are case insensitive in the search syntax (``eur``)
+        from_iso4217 = from_currency.upper()
         if not CURRENCIES.is_iso4217(from_iso4217):
             from_iso4217 = CURRENCIES.name_to_iso4217(_normalize_name(from_currency))
 
-        to_iso4217 = to_currency
+        to_iso4217 = to_currency.upper()
         if not CURRENCIES.is_iso4217(to_iso4217):
             to_iso4217 = CURRENCIES.name_to_iso4217(_normalize_name(to_currency))
 
