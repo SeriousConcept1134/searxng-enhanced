@@ -82,9 +82,12 @@
 
 <!-- iframe that additionally sets some extra feature attrs for videos -->
 {%- macro iframe(iframe_src) -%}
+  {#- autoplay is not allowed, the frame is loaded when the user clicks "show video" -#}
+  {%- set iframe_host = iframe_src.split('/')[2] if '://' in iframe_src else '' -%}
   <iframe data-src="{{iframe_src}}" frameborder="0" allowfullscreen
-    {% if result.parsed_url.hostname in ("www.youtube.com", ) -%}
-    allow="picture-in-picture" referrerpolicy="origin"
+    allow="autoplay 'none'; encrypted-media; picture-in-picture"
+    {%- if iframe_host.endswith(('youtube.com', 'youtube-nocookie.com')) %}
+    referrerpolicy="origin"
     {%- endif -%}
     >
   </iframe>

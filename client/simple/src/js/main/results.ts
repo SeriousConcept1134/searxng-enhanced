@@ -112,23 +112,29 @@ listen("click", ".btn-collapse", function (this: HTMLElement) {
   this.classList.toggle("collapsed");
 
   targetElement.classList.toggle("invisible");
-});
 
-listen("click", ".media-loader", function (this: HTMLElement) {
-  const target = this.getAttribute("data-target");
-  if (!target) return;
-
-  const iframeLoad = document.querySelector<HTMLIFrameElement>(`${target} > iframe`);
-  assertElement(iframeLoad);
-
-  const srctest = iframeLoad.getAttribute("src");
-  if (!srctest) {
-    const dataSrc = iframeLoad.getAttribute("data-src");
-    if (dataSrc) {
-      iframeLoad.setAttribute("src", dataSrc);
-    }
+  if (this.classList.contains("media-loader")) {
+    toggleMedia(targetElement, isCollapsed);
   }
 });
+
+// Embedded frames are loaded when they are shown and unloaded when they are
+// hidden, audio and video elements are paused when hidden.  Otherwise hidden
+// media would continue to play.
+const toggleMedia = (container: HTMLElement, show: boolean): void => {
+  const iframe = container.querySelector<HTMLIFrameElement>(":scope > iframe");
+  if (iframe) {
+    const dataSrc = iframe.getAttribute("data-src");
+    iframe.setAttribute("src", show && dataSrc ? dataSrc : "about:blank");
+    return;
+  }
+
+  if (!show) {
+    for (const media of container.querySelectorAll<HTMLMediaElement>("audio, video")) {
+      media.pause();
+    }
+  }
+};
 
 listen("click", "#copy_url", async function (this: HTMLElement) {
   const target = this.parentElement?.querySelector<HTMLPreElement>("pre");
