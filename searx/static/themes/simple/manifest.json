@@ -37,7 +37,7 @@
     ]
   },
   "src/js/main/autocomplete.ts": {
-    "file": "chunk/DSLmxIjV.min.js",
+    "file": "chunk/C-_kve_x.min.js",
     "name": "autocomplete",
     "src": "src/js/main/autocomplete.ts",
     "isDynamicEntry": true,
@@ -87,7 +87,7 @@
     ]
   },
   "src/js/main/search.ts": {
-    "file": "chunk/DWElI9wJ.min.js",
+    "file": "chunk/BSmTDYZ1.min.js",
     "name": "search",
     "src": "src/js/main/search.ts",
     "isDynamicEntry": true,

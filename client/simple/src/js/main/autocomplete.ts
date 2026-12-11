@@ -37,7 +37,7 @@ const fetchResults = async (qInput: HTMLInputElement, query: string): Promise<vo
         qInput.value = result;
 
         const form = document.querySelector<HTMLFormElement>("#search");
-        form?.submit();
+        form?.requestSubmit();
       });
 
       fragment.append(li);
