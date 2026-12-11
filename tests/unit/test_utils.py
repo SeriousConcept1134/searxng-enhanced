@@ -1,8 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # pylint: disable=missing-module-docstring,disable=missing-class-docstring,invalid-name
 
+import hashlib
+import json
 import random
 import string
+from unittest.mock import Mock, patch
+
 import lxml.etree
 from lxml import html
 from parameterized.parameterized import parameterized
@@ -268,3 +272,32 @@ class TestJsHelpers(SearxTestCase):
     def test_js_find_variables(self, js_obj, expected):
         result = utils.js_find_variable_positions(js_obj)
         self.assertEqual(result, expected)
+
+
+class TestAnubisSolver(SearxTestCase):  # pylint: disable=missing-class-docstring
+
+    def test_pow_headers(self):
+        challenge = {
+            "rules": {"algorithm": "fast", "difficulty": 1},
+            "challenge": {"id": "1234", "method": "fast", "randomData": "abcd"},
+        }
+        page = f'<html><script id="anubis_challenge" type="application/json">{json.dumps(challenge)}</script></html>'
+        resp = Mock()
+        resp.html.return_value = html.fromstring(page)
+        resp.url = Mock(base_url="https://example.org")
+        resp.url.__str__ = Mock(return_value="https://example.org/search?q=test")
+        resp.cookies = {}
+
+        pass_resp = Mock(cookies={"anubis-auth": "token"})
+        headers = {"User-Agent": "SearXNG/test"}
+        with patch("searx.utils.get", return_value=pass_resp) as get:
+            cookies = utils.solve_anubis(resp, headers=headers)
+
+        self.assertEqual(cookies, {"anubis-auth": "token"})
+        kwargs = get.call_args.kwargs
+        self.assertEqual(kwargs["headers"], headers)
+        # the response is a SHA-256 hash with "difficulty" leading zeros
+        params = kwargs["params"]
+        digest = hashlib.sha256(("abcd" + str(params["nonce"])).encode()).hexdigest()
+        self.assertEqual(params["response"], digest)
+        self.assertTrue(digest.startswith("0"))

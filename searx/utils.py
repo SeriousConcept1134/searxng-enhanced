@@ -983,7 +983,11 @@ def solve_altcha(parameters: dict[str, t.Any], maxCounter: int = 1000) -> tuple[
     return None
 
 
-def solve_anubis(resp: "SXNG_Response"):
+def solve_anubis(resp: "SXNG_Response", headers: dict[str, str] | None = None):
+    """Solve the Anubis challenge in ``resp`` and return the cookies of the
+    solved challenge.  Anubis binds the challenge to the User-Agent of the
+    request: pass the ``headers`` (at least ``User-Agent``) the request was
+    sent with."""
     payload_raw = extract_text(eval_xpath(resp.html(), "//script[@id='anubis_challenge']"))
     if not payload_raw:
         raise SearxEngineAPIException("failed to find anubis challenge")
@@ -991,15 +995,17 @@ def solve_anubis(resp: "SXNG_Response"):
     challenge = json.loads(payload_raw)["challenge"]
 
     if challenge["method"] == "preact":
-        return solve_anubis_preact_challenge(resp)
+        return solve_anubis_preact_challenge(resp, headers=headers)
 
     if challenge["method"] == "fast":
-        return solve_anubis_pow(resp)
+        return solve_anubis_pow(resp, headers=headers)
 
     raise SearxEngineAPIException(f"no solver for anubis {challenge['method']}")
 
 
-def solve_anubis_pow(resp: "SXNG_Response", max_difficulty: int = 4) -> dict[str, str]:
+def solve_anubis_pow(
+    resp: "SXNG_Response", max_difficulty: int = 4, headers: dict[str, str] | None = None
+) -> dict[str, str]:
     """Anubis POW solver.
 
     Returns the cookies from the response of the solved challenge."""
@@ -1034,6 +1040,7 @@ def solve_anubis_pow(resp: "SXNG_Response", max_difficulty: int = 4) -> dict[str
     pass_resp = get(
         f"{base_url}/.within.website/x/cmd/anubis/api/pass-challenge",
         params=params,
+        headers=headers,
         cookies=resp.cookies,
         allow_redirects=False,
         raise_for_httperror=False,
@@ -1041,7 +1048,7 @@ def solve_anubis_pow(resp: "SXNG_Response", max_difficulty: int = 4) -> dict[str
     return dict(pass_resp.cookies)
 
 
-def solve_anubis_preact_challenge(resp: "SXNG_Response") -> dict[str, str]:
+def solve_anubis_preact_challenge(resp: "SXNG_Response", headers: dict[str, str] | None = None) -> dict[str, str]:
     """Solves the Preact challenge from the Anubis bot blocker."""
     preact_json = extract_text(eval_xpath(resp.html(), "//script[@id='preact_info']"))
     if not preact_json:
@@ -1055,6 +1062,6 @@ def solve_anubis_preact_challenge(resp: "SXNG_Response") -> dict[str, str]:
     sleep(0.08 * difficulty)
 
     url = f"{resp.url.base_url}{preact_challenge['redir']}&result={result}"
-    challenge_resp = get(url, cookies=resp.cookies, allow_redirects=False, raise_for_httperror=False)
+    challenge_resp = get(url, headers=headers, cookies=resp.cookies, allow_redirects=False, raise_for_httperror=False)
 
     return dict(challenge_resp.cookies)
