@@ -1,19 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""SolidTorrents"""
+"""SolidTorrents (now Bitsearch)"""
 
 from datetime import datetime
 from urllib.parse import urlencode
 import random
 
-from searx.utils import (
-    extract_text,
-    eval_xpath,
-    eval_xpath_getindex,
-    eval_xpath_list,
-)
+from searx.utils import extract_text, eval_xpath, eval_xpath_getindex
 
 about = {
-    "website": 'https://www.solidtorrents.to/',
+    "website": 'https://bitsearch.eu/',
     "wikidata_id": None,
     "official_api_documentation": None,
     "use_official_api": False,
@@ -25,7 +20,7 @@ categories = ['files']
 paging = True
 
 # base_url can be overwritten by a list of URLs in the settings.yml
-base_url = 'https://solidtorrents.to'
+base_url = 'https://bitsearch.eu'
 
 
 def request(query, params):
@@ -43,30 +38,33 @@ def response(resp):
     results = []
     dom = resp.html()
 
-    for result in eval_xpath(dom, '//li[contains(@class, "search-result")]'):
-        torrentfile = eval_xpath_getindex(result, './/a[contains(@class, "dl-torrent")]/@href', 0, None)
-        magnet = eval_xpath_getindex(result, './/a[contains(@class, "dl-magnet")]/@href', 0, None)
-        if torrentfile is None or magnet is None:
-            continue  # ignore anime results that which aren't actually torrents
-        title = eval_xpath_getindex(result, './/h5[contains(@class, "title")]', 0, None)
-        url = eval_xpath_getindex(result, './/h5[contains(@class, "title")]/a/@href', 0, None)
-        categ = eval_xpath(result, './/a[contains(@class, "category")]')
-        stats = eval_xpath_list(result, './/div[contains(@class, "stats")]/div', min_len=5)
+    for result in eval_xpath(dom, '//div[contains(@class, "torrent-result-card")]'):
+        torrentfile = eval_xpath_getindex(result, './/a[starts-with(@href, "/download/torrent/")]/@href', 0, None)
+        magnet = eval_xpath_getindex(result, './/a[starts-with(@href, "magnet:")]/@href', 0, None)
+        title = eval_xpath_getindex(result, './/h3/a', 0, None)
+        if torrentfile is None or magnet is None or title is None:
+            continue
+
+        # category, file size and date
+        meta = [
+            extract_text(span) for span in eval_xpath(result, './/div[contains(@class, "torrent-result-meta")][1]/span')
+        ]
+        meta += [""] * (3 - len(meta))
 
         params = {
-            'seed': extract_text(stats[3]),
-            'leech': extract_text(stats[2]),
+            'seed': extract_text(eval_xpath(result, './/span[@data-swarm-field="seeders"]')),
+            'leech': extract_text(eval_xpath(result, './/span[@data-swarm-field="leechers"]')),
             'title': extract_text(title),
-            'url': resp.search_params['base_url'] + url,
-            'filesize': extract_text(stats[1]),
+            'url': resp.search_params['base_url'] + title.get('href'),
+            'filesize': meta[1],
             'magnetlink': magnet,
-            'torrentfile': torrentfile,
-            'metadata': extract_text(categ),
+            'torrentfile': resp.search_params['base_url'] + torrentfile,
+            'metadata': meta[0],
             'template': "torrent.html",
         }
 
         try:
-            params['publishedDate'] = datetime.strptime(extract_text(stats[4]), '%b %d, %Y')
+            params['publishedDate'] = datetime.strptime(meta[2], '%m/%d/%Y')
         except ValueError:
             pass
 
