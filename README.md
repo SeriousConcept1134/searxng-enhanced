@@ -98,6 +98,9 @@ and targeted bug fixes — without compromising the core privacy guarantees.
 - <b>\[fix\] Currency converter:</b> Currency codes in lower case (e.g. `10 usd to eur`) are recognized.
 - <b>\[fix\] Wikicommons:</b> Video results show their thumbnails.
 - <b>\[fix\] Bot protection (Anubis):</b> Solved challenges were rejected when an engine used its own User-Agent; fixed for all engines using the solver.
+- <b>\[feat\] Browser solver for JavaScript challenges:</b> More and more sites only answer real browsers (Cloudflare, Fastly and similar checks). With an optional, self-hosted [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) container (`outgoing.browser_solver.url` in `settings.yml`), engines pass these checks with a real browser: either once, reusing the browser's cookies for the following searches, or for every search. Without it nothing changes.
+- <b>\[fix\] Etymonline, PyPI, Bandcamp:</b> Work again with the browser solver (the browser is only needed now and then); Etymonline also follows the site's new layout and PyPI no longer fails on results without a version.
+- <b>\[fix\] Startpage:</b> Works with the browser solver (about 5 seconds per search, first page only), best used with its bang `!sp`.
 - <b>Google:</b> Google currently blocks scraping of its search pages for all engines (also upstream). Google results are provided by the "google cse" and "google cse images" engines, which work and are enabled by default.
 </details>
 
