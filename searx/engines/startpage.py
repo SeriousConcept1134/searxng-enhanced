@@ -94,12 +94,14 @@ from collections import OrderedDict
 from datetime import datetime, timedelta
 from json import loads
 from unicodedata import combining, normalize
+from urllib.parse import urlencode
 
 import babel.localedata
 import dateutil.parser
 
 from searx.extended_types import SXNG_Response
 from searx.search.processors import OnlineParams
+from searx.browser_solver import solver_url
 from searx.enginelib import EngineCache
 from searx.enginelib.traits import EngineTraits
 from searx.exceptions import SearxEngineCaptchaException
@@ -185,6 +187,11 @@ sc_code_cache_sec = 3600
 # startpage's anubis difficulty is set to 4
 max_difficulty = 4
 
+browser_solver: str = ""
+"""Mode of the browser solver (``render``), set in the settings of the engine.
+With the browser solver, the search page is loaded by a browser (HTTP GET), see
+:py:obj:`searx.browser_solver`."""
+
 enable_http2 = False
 
 
@@ -268,13 +275,15 @@ def request(query, params):
 
     params["headers"]["Origin"] = base_url
     params["headers"]["Referer"] = base_url + "/"
+    use_browser = bool(browser_solver and solver_url())
 
     # Build form data
     args = {
         "query": query,
         "cat": startpage_categ,
         "t": "device",
-        "sc": get_sc_code(params),
+        # the browser loads the search page without the sc-code of the form
+        "sc": "" if use_browser else get_sc_code(params),
         "with_date": time_range_dict.get(params["time_range"], ""),
         "abd": "1",
         "abe": "1",
@@ -318,6 +327,16 @@ def request(query, params):
     logger.debug("cookie preferences: %s", params["cookies"]["preferences"])
 
     logger.debug("data: %s", args)
+    if use_browser:
+        if params["pageno"] > 1:
+            # Startpage blocks the browser if it opens the next pages directly
+            params["url"] = None
+            return params
+        args.pop("sc")
+        params["url"] = f"{base_url}/do/search?" + urlencode({"q": args.pop("query"), **args})
+        params["method"] = "GET"
+        return params
+
     params["data"] = args
     params["method"] = "POST"
     params["url"] = search_url

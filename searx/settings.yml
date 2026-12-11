@@ -2459,6 +2459,12 @@ engines:
     startpage_categ: web
     categories: [general, web]
     inactive: true  # uses a Proof Of Work captcha https://github.com/searxng/searxng/pull/6669
+    # Startpage blocks requests that are not from a browser: with a browser
+    # solver (outgoing.browser_solver) the engine works, set "inactive: false"
+    # (a browser visit takes ~5 sec, the engine is best used by its bang)
+    browser_solver: render
+    browser_solver_wait: 4
+    timeout: 10.0
 
   - name: startpage news
     engine: startpage
