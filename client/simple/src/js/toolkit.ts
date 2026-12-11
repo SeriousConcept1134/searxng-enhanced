@@ -19,6 +19,8 @@ type Settings = {
   theme_static_path?: string;
   translations?: Record<string, string>;
   url_formatting?: "pretty" | "full" | "host";
+  result_truncation?: boolean;
+  result_truncation_limit?: number;
 };
 
 type HTTPOptions = {

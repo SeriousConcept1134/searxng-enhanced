@@ -110,3 +110,13 @@ if (preferencesForm && saveConfirmation) {
     }, 1000);
   });
 }
+
+// the truncation threshold is only of interest if truncation is enabled
+const truncationCheckbox = document.querySelector<HTMLInputElement>("input#result_truncation");
+const truncationLimit = document.getElementById("result_truncation_limit_fieldset");
+
+if (truncationCheckbox && truncationLimit) {
+  listen("change", truncationCheckbox, () => {
+    truncationLimit.hidden = !truncationCheckbox.checked;
+  });
+}

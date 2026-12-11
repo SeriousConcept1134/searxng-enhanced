@@ -33,6 +33,7 @@
       "src/js/main/autocomplete.ts",
       "src/js/main/results.ts",
       "src/js/main/grid.ts",
+      "src/js/main/truncate.ts",
       "src/js/main/preferences.ts"
     ]
   },
@@ -67,7 +68,7 @@
     ]
   },
   "src/js/main/preferences.ts": {
-    "file": "chunk/Cyuc7ACu.min.js",
+    "file": "chunk/BZc41dJs.min.js",
     "name": "preferences",
     "src": "src/js/main/preferences.ts",
     "isDynamicEntry": true,
@@ -105,6 +106,15 @@
     "imports": [
       "src/js/index.ts",
       "_CtSDYmf_.min.js"
+    ]
+  },
+  "src/js/main/truncate.ts": {
+    "file": "chunk/aU6B5uSs.min.js",
+    "name": "truncate",
+    "src": "src/js/main/truncate.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/js/index.ts"
     ]
   },
   "src/js/plugin/Calculator.ts": {

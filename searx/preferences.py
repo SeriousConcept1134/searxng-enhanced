@@ -557,6 +557,16 @@ class Preferences:
                 maximum=400,
                 locked="image_grid_size" in self.cfg.lock,
             ),
+            'result_truncation': BooleanSetting(
+                get_setting("ui.result_truncation"),
+                locked="result_truncation" in self.cfg.lock,
+            ),
+            'result_truncation_limit': IntegerSetting(
+                get_setting("ui.result_truncation_limit"),
+                minimum=50,
+                maximum=1000,
+                locked="result_truncation_limit" in self.cfg.lock,
+            ),
         }
 
         self.engines = EnginesSetting('engines', engines=engines.values())

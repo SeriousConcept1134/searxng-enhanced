@@ -170,6 +170,10 @@ ui:
   video_grid_size: 300
   # Image searches: default height of the image rows (100-400px).
   image_grid_size: 192
+  # Truncate long result descriptions after result_truncation_limit
+  # characters (50-1000), the full text is shown by a click on a button.
+  result_truncation: true
+  result_truncation_limit: 330
 
 preferences:
   # Lock arbitrary settings on the preferences page.

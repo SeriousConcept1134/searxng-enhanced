@@ -256,6 +256,8 @@ SCHEMA: dict[str, t.Any] = {
         'video_grid': SettingsValue(bool, False),
         'video_grid_size': SettingsValue(int, 300),
         'image_grid_size': SettingsValue(int, 192),
+        'result_truncation': SettingsValue(bool, True),
+        'result_truncation_limit': SettingsValue(int, 330),
     },
     "preferences": SettingsPref,
     'outgoing': {

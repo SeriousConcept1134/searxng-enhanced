@@ -62,6 +62,10 @@ ready(
       void import("./main/grid.ts");
     }
 
+    if (settings.result_truncation) {
+      void import("./main/truncate.ts");
+    }
+
     if (settings.autocomplete) {
       void import("./main/autocomplete.ts");
     }

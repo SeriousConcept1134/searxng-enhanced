@@ -228,6 +228,34 @@ article[data-vim-selected].category-social {
       background: inherit;
       font-weight: bold;
     }
+
+    // truncated description (main/truncate.ts)
+    .content-hidden {
+      display: none;
+    }
+
+    &.content-expanded .content-hidden {
+      display: inline;
+    }
+
+    .btn-toggle-content {
+      display: inline-flex;
+      vertical-align: middle;
+      .ltr-margin-left(0.3rem);
+      padding: 0;
+      border: none;
+      background: transparent;
+      line-height: 0;
+      cursor: pointer;
+
+      rect {
+        fill: var(--color-show-btn-background);
+      }
+
+      circle {
+        fill: var(--color-show-btn-font);
+      }
+    }
   }
 
   .altlink a {

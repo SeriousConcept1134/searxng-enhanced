@@ -1,0 +1,30 @@
+<fieldset>{{- '' -}}
+  <legend>{{ _('Truncate result descriptions') }}</legend>{{- '' -}}
+  <p class="value">{{- '' -}}
+    <input type="checkbox" {{- ' ' -}}
+           name="result_truncation" {{- ' ' -}}
+           id="result_truncation" {{- ' ' -}}
+           aria-labelledby="pref_result_truncation" {{- ' ' -}}
+           class="checkbox-onoff" {{- ' ' -}}
+           {%- if preferences.get_value('result_truncation') -%}
+             checked
+           {%- endif -%}{{- ' ' -}}
+           >{{- '' -}}
+  </p>{{- '' -}}
+  <div class="description" id="pref_result_truncation">
+    {{- _('Shorten long result descriptions, a button shows the full text') -}}
+  </div>{{- '' -}}
+</fieldset>{{- '' -}}
+<fieldset id="result_truncation_limit_fieldset"{% if not preferences.get_value('result_truncation') %} hidden{% endif %}>{{- '' -}}
+  <legend>{{ _('Truncation threshold') }}</legend>{{- '' -}}
+  <p class="value">{{- '' -}}
+    <input type="number" {{- ' ' -}}
+           name="result_truncation_limit" {{- ' ' -}}
+           value="{{ preferences.get_value('result_truncation_limit') }}" {{- ' ' -}}
+           min="50" max="1000" required {{- ' ' -}}
+           aria-labelledby="pref_result_truncation_limit">{{- '' -}}
+  </p>{{- '' -}}
+  <div class="description" id="pref_result_truncation_limit">
+    {{- _('Number of characters shown before a description is truncated') -}}
+  </div>{{- '' -}}
+</fieldset>{{- '' -}}

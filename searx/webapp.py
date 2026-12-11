@@ -329,6 +329,8 @@ def get_translations():
         "Source": gettext("Source"),
         # infinite scroll
         "error_loading_next_page": gettext("Error loading the next page"),
+        # truncated result descriptions (client/simple/src/js/main/results.ts)
+        "show_full_text": gettext("show full text"),
         # keyboard hotkeys help (client/simple/src/js/main/keyboard.ts)
         "close": gettext("close"),
         "hotkeys_navigation_title": gettext("How to navigate SearXNG with hotkeys"),
@@ -406,6 +408,8 @@ def get_client_settings():
         'safesearch': req_pref.get_value('safesearch'),
         'theme': req_pref.get_value('theme'),
         'doi_resolver': get_doi_resolver(),
+        'result_truncation': req_pref.get_value('result_truncation'),
+        'result_truncation_limit': req_pref.get_value('result_truncation_limit'),
     }
 
 
