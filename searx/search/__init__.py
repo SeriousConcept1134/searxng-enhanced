@@ -22,6 +22,7 @@ from searx.network import initialize as initialize_network, check_network_config
 from searx.results import ResultContainer
 from searx.search.processors import PROCESSORS
 from searx.search.processors.abstract import RequestParams
+from searx.search import multipaging
 
 if t.TYPE_CHECKING:
     from .models import SearchQuery
@@ -106,6 +107,15 @@ class Search:
 
             # update default_timeout
             default_timeout = max(default_timeout, processor.engine.timeout)
+
+        # a video search with a single engine: fetch as many pages of the
+        # engine as needed for the number of results requested by the user
+        results_per_page = self.search_query.results_per_page
+        if self.search_query.is_video_search and results_per_page and len(requests) == 1:
+            engine = PROCESSORS[requests[0][0]].engine
+            if multipaging.is_applicable(engine, results_per_page):
+                requests[0][2]["results_per_page"] = results_per_page
+                default_timeout = multipaging.timeout(engine, results_per_page)
 
         # adjust timeout
         max_request_timeout = settings['outgoing']['max_request_timeout']

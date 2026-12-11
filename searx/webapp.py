@@ -716,6 +716,10 @@ def search():
 
     results = result_container.get_ordered_results()
 
+    # video and image searches: show the number of results selected by the user
+    if search_query.results_per_page:
+        results = results[: search_query.results_per_page]
+
     if search_query.redirect_to_first_result and results:
         return redirect(results[0]['url'], 302)
 
@@ -780,6 +784,9 @@ def search():
         q=sxng_request.form['q'],
         selected_categories = search_query.categories,
         pageno = search_query.pageno,
+        results_per_page = search_query.results_per_page,
+        is_video_search = search_query.is_video_search,
+        is_image_search = search_query.is_image_search,
         time_range = search_query.time_range or '',
         suggestions = suggestion_urls,
         answers = result_container.answers,

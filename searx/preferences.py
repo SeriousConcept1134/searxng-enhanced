@@ -27,6 +27,12 @@ from searx.webutils import VALID_LANGUAGE_CODE
 from ._settings import SettingsPref
 
 COOKIE_MAX_AGE = 60 * 60 * 24 * 365 * 5  # 5 years
+
+VIDEO_RESULTS_PER_PAGE = (10, 20, 30, 40, 50)
+"""Choices of the results-per-page selector in video searches."""
+
+IMAGE_RESULTS_PER_PAGE = (25, 50, 75, 100, 150, 200)
+"""Choices of the results-per-page selector in image searches."""
 DOI_RESOLVERS = list(settings['doi_resolvers'])
 
 MAP_STR2BOOL: dict[str, bool] = OrderedDict(
@@ -498,6 +504,16 @@ class Preferences:
             'url_formatting': EnumStringSetting(
                 get_setting("ui.url_formatting"),
                 choices=["pretty", "full", "host"],
+            ),
+            'video_results_per_page': MapSetting(
+                get_setting("search.video_results_per_page"),
+                locked="video_results_per_page" in self.cfg.lock,
+                map={str(n): n for n in VIDEO_RESULTS_PER_PAGE},
+            ),
+            'image_results_per_page': MapSetting(
+                get_setting("search.image_results_per_page"),
+                locked="image_results_per_page" in self.cfg.lock,
+                map={str(n): n for n in IMAGE_RESULTS_PER_PAGE},
             ),
         }
 

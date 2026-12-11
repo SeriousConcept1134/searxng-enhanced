@@ -210,6 +210,14 @@ SCHEMA: dict[str, t.Any] = {
         },
         'formats': SettingsValue(list, OUTPUT_FORMATS),
         'max_page': SettingsValue(int, 0),
+        # default number of results per page of video and image searches
+        'video_results_per_page': SettingsValue(int, 10),
+        'image_results_per_page': SettingsValue(int, 50),
+    },
+    'multipaging': {
+        'speed_limit': SettingsValue(bool, True),
+        'min_delay': SettingsValue(int, 500),
+        'max_delay': SettingsValue(int, 1000),
     },
     'server': {
         'port': SettingsValue((int, str), 8888, 'SEARXNG_PORT'),

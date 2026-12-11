@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { listen } from "../toolkit.ts";
+import { setCookie } from "../util/cookie.ts";
 import { getElement } from "../util/getElement.ts";
 
 const searchForm: HTMLFormElement = getElement<HTMLFormElement>("search");
@@ -66,6 +67,15 @@ if (document.querySelector("div.search_filters")) {
   const languageElement = document.getElementById("language");
   if (languageElement) {
     listen("change", languageElement, () => searchForm.submit());
+  }
+
+  // results per page (video & image searches): remember the selection
+  const resultsPerPageElement = document.querySelector<HTMLSelectElement>("select#results_per_page");
+  if (resultsPerPageElement) {
+    listen("change", resultsPerPageElement, () => {
+      setCookie(resultsPerPageElement.name, resultsPerPageElement.value);
+      searchForm.requestSubmit();
+    });
   }
 }
 

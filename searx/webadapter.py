@@ -218,6 +218,34 @@ def parse_engine_data(form):
     return engine_data
 
 
+def is_category_search(engineref_list: List[EngineRef], category: str) -> bool:
+    """``True`` if all engines of the search are queried in ``category``.  An
+    engine selected by its bang (e.g. ``!gov``) is queried in category
+    ``none``, in this case the categories of the engine are checked."""
+    if not engineref_list:
+        return False
+    for engineref in engineref_list:
+        if engineref.category == category:
+            continue
+        engine = engines.get(engineref.name)
+        if engineref.category == 'none' and engine and category in engine.categories:
+            continue
+        return False
+    return True
+
+
+def parse_results_per_page(
+    preferences: Preferences, engineref_list: List[EngineRef]
+) -> Tuple[bool, bool, Optional[int]]:
+    """Returns a tuple ``(is_video_search, is_image_search, results_per_page)``.
+    The number of results per page is only set for video and image searches."""
+    if is_category_search(engineref_list, 'videos'):
+        return True, False, preferences.get_value('video_results_per_page')
+    if is_category_search(engineref_list, 'images'):
+        return False, True, preferences.get_value('image_results_per_page')
+    return False, False, None
+
+
 def get_search_query_from_webapp(
     preferences: Preferences, form: Dict[str, str]
 ) -> Tuple[SearchQuery, RawTextQuery, List[EngineRef], List[EngineRef], str]:
@@ -280,6 +308,8 @@ def get_search_query_from_webapp(
         query_engineref_list, preferences
     )
 
+    is_video_search, is_image_search, results_per_page = parse_results_per_page(preferences, query_engineref_list)
+
     return (
         SearchQuery(
             query,
@@ -292,6 +322,9 @@ def get_search_query_from_webapp(
             external_bang=external_bang,
             engine_data=engine_data,
             redirect_to_first_result=redirect_to_first_result,
+            results_per_page=results_per_page,
+            is_video_search=is_video_search,
+            is_image_search=is_image_search,
         ),
         raw_text_query,
         query_engineref_list_unknown,

@@ -78,6 +78,11 @@ class RequestParams(t.TypedDict):
     'en', 'en-US', 'zh-HK' .. and others, for more details see
     :py:obj:`searx.locales`."""
 
+    results_per_page: int | None
+    """Number of results requested by the user, if more pages of the engine
+    have to be fetched and merged (:py:obj:`searx.search.multipaging`),
+    otherwise ``None``."""
+
 
 class SuspendedStatus:
     """Class to handle suspend state."""
@@ -276,6 +281,7 @@ class EngineProcessor(ABC):
             "time_range": search_query.time_range,
             "engine_data": search_query.engine_data.get(self.engine.name, {}),
             "searxng_locale": search_query.lang,
+            "results_per_page": None,
         }
 
         # params["language"] is deprecated --> use params["searxng_locale"]

@@ -19,6 +19,7 @@
     {% include 'simple/filters/languages.html' %}
     {% include 'simple/filters/time_range.html' %}
     {% include 'simple/filters/safesearch.html' %}
+    {% include 'simple/filters/results_per_page.html' %}
   </div>
   <input type="hidden" name="theme" value="{{ theme }}" >
   {% if timeout_limit %}<input type="hidden" name="timeout_limit" value="{{ timeout_limit|e }}" >{% endif %}

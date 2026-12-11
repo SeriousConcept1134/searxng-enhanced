@@ -17,6 +17,7 @@ from searx.exceptions import (
     SearxEngineTooManyRequestsException,
 )
 from searx.metrics.error_recorder import count_error
+from searx.search import multipaging
 from .abstract import EngineProcessor, RequestParams
 
 if t.TYPE_CHECKING:
@@ -252,8 +253,14 @@ class OnlineProcessor(EngineProcessor):
         self.init_network_in_thread(start_time, timeout_limit)
 
         try:
+            multipage = bool(params.get("results_per_page"))
+            if multipage:
+                multipaging.pre_process_params(self, params)
+
             # send requests and parse the results
             search_results = self._search_basic(query, params)
+            if multipage and search_results:
+                search_results = multipaging.fetch_multiple_pages(self, query, params, search_results)
             self.extend_container(result_container, start_time, search_results)
         except ssl.SSLError as e:
             # requests timeout (connect or read)

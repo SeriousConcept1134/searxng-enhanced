@@ -1,0 +1,11 @@
+{%- if is_video_search or is_image_search -%}
+  {%- set rpp_name = 'video_results_per_page' if is_video_search else 'image_results_per_page' -%}
+  {%- set rpp_setting = preferences.key_value_settings[rpp_name] -%}
+  {%- if not rpp_setting.locked -%}
+<select name="{{ rpp_name }}" id="results_per_page" class="results_per_page" aria-label="{{ _('Results per page') }}">
+  {%- for value in rpp_setting.map.values()|sort %}
+  <option value="{{ value }}" {% if results_per_page == value %}selected="selected"{% endif %}>{{ value }} {{ _('results per page') }}</option>
+  {%- endfor %}
+</select>
+  {%- endif -%}
+{%- endif -%}
