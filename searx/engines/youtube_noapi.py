@@ -58,52 +58,76 @@ def request(query, params):
 
 # get response from search-request
 def response(resp):
-    if resp.search_params.get('engine_data'):
+    if resp.search_params['engine_data'].get('next_page_token'):
         return parse_next_page_response(resp.text)
     return parse_first_page_response(resp.text)
+
+
+def parse_video_renderer(video):
+    videoid = video.get('videoId')
+    if videoid is None:
+        return None
+
+    url = base_youtube_url + videoid
+    thumbnail = 'https://i.ytimg.com/vi/' + videoid + '/hqdefault.jpg'
+    title = get_text_from_json(video.get('title', {}))
+
+    # Try different description sources
+    content = get_text_from_json(video.get('descriptionSnippet', {}))
+    if not content and 'detailedMetadataSnippets' in video:
+        content = get_text_from_json(video['detailedMetadataSnippets'][0].get('snippetText', {}))
+
+    author = get_text_from_json(video.get('ownerText', {}))
+    length = get_text_from_json(video.get('lengthText', {}))
+
+    return {
+        'url': url,
+        'title': title,
+        'content': content,
+        'author': author,
+        'length': length,
+        'template': 'videos.html',
+        'iframe_src': 'https://www.youtube-nocookie.com/embed/' + videoid + '?autoplay=0',
+        'thumbnail': thumbnail,
+    }
+
+
+def parse_section_items(items):
+    """Video results of the items of a section, videos of a shelf (a list of
+    videos in a section) included."""
+    results = []
+    for item in items:
+        if 'videoRenderer' in item:
+            res = parse_video_renderer(item['videoRenderer'])
+            if res:
+                results.append(res)
+        elif 'shelfRenderer' in item:
+            shelf = item['shelfRenderer'].get('content', {}).get('verticalListRenderer', {})
+            results.extend(parse_section_items(shelf.get('contents', [])))
+    return results
+
+
+def parse_next_page_token(continuation_item_renderer):
+    """Result with the token of the next page (empty list if there is none)."""
+    token = continuation_item_renderer.get('continuationEndpoint', {}).get('continuationCommand', {}).get('token')
+    if token:
+        return [{"engine_data": token, "key": "next_page_token"}]
+    return []
 
 
 def parse_next_page_response(response_text):
     results = []
     result_json = loads(response_text)
-    for section in (
+    continuation_items = (
         result_json['onResponseReceivedCommands'][0]
-        .get('appendContinuationItemsAction')['continuationItems'][0]
-        .get('itemSectionRenderer')['contents']
-    ):
-        if 'videoRenderer' not in section:
-            continue
-        section = section['videoRenderer']
-        content = "-"
-        if 'descriptionSnippet' in section:
-            content = ' '.join(x['text'] for x in section['descriptionSnippet']['runs'])
-        results.append(
-            {
-                'url': base_youtube_url + section['videoId'],
-                'title': ' '.join(x['text'] for x in section['title']['runs']),
-                'content': content,
-                'author': section['ownerText']['runs'][0]['text'],
-                'length': section['lengthText']['simpleText'],
-                'template': 'videos.html',
-                'iframe_src': 'https://www.youtube-nocookie.com/embed/' + section['videoId'] + '?autoplay=0',
-                'thumbnail': section['thumbnail']['thumbnails'][-1]['url'],
-            }
-        )
-    try:
-        token = (
-            result_json['onResponseReceivedCommands'][0]
-            .get('appendContinuationItemsAction')['continuationItems'][1]
-            .get('continuationItemRenderer')['continuationEndpoint']
-            .get('continuationCommand')['token']
-        )
-        results.append(
-            {
-                "engine_data": token,
-                "key": "next_page_token",
-            }
-        )
-    except:  # pylint: disable=bare-except
-        pass
+        .get('appendContinuationItemsAction', {})
+        .get('continuationItems', [])
+    )
+    for continuation_item in continuation_items:
+        if 'itemSectionRenderer' in continuation_item:
+            results.extend(parse_section_items(continuation_item['itemSectionRenderer'].get('contents', [])))
+        elif 'continuationItemRenderer' in continuation_item:
+            results.extend(parse_next_page_token(continuation_item['continuationItemRenderer']))
 
     return results
 
@@ -123,45 +147,9 @@ def parse_first_page_response(response_text):
 
     for section in sections:
         if "continuationItemRenderer" in section:
-            next_page_token = (
-                section["continuationItemRenderer"]
-                .get("continuationEndpoint", {})
-                .get("continuationCommand", {})
-                .get("token", "")
-            )
-            if next_page_token:
-                results.append(
-                    {
-                        "engine_data": next_page_token,
-                        "key": "next_page_token",
-                    }
-                )
-        for video_container in section.get('itemSectionRenderer', {}).get('contents', []):
-            video = video_container.get('videoRenderer', {})
-            videoid = video.get('videoId')
-            if videoid is not None:
-                url = base_youtube_url + videoid
-                thumbnail = 'https://i.ytimg.com/vi/' + videoid + '/hqdefault.jpg'
-                title = get_text_from_json(video.get('title', {}))
-                content = get_text_from_json(video.get('descriptionSnippet', {}))
-                author = get_text_from_json(video.get('ownerText', {}))
-                length = get_text_from_json(video.get('lengthText', {}))
+            results.extend(parse_next_page_token(section["continuationItemRenderer"]))
+        results.extend(parse_section_items(section.get('itemSectionRenderer', {}).get('contents', [])))
 
-                # append result
-                results.append(
-                    {
-                        'url': url,
-                        'title': title,
-                        'content': content,
-                        'author': author,
-                        'length': length,
-                        'template': 'videos.html',
-                        'iframe_src': 'https://www.youtube-nocookie.com/embed/' + videoid + '?autoplay=0',
-                        'thumbnail': thumbnail,
-                    }
-                )
-
-    # return results
     return results
 
 
