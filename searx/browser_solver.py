@@ -61,9 +61,10 @@ logger = logger.getChild("browser_solver")
 MODES = ("clearance", "render")
 """Values of the engine setting ``browser_solver``."""
 
-CLEARANCE_EXPIRE = 3600
-"""Seconds the cookies of the browser are kept (they are renewed when the
-origin answers with a challenge again)."""
+CLEARANCE_EXPIRE = 60 * 60 * 24
+"""Seconds the cookies of the browser are kept.  The origin decides when the
+cookies are no longer valid: they are renewed when the origin answers with a
+challenge again."""
 
 CHALLENGE_TITLES = (
     "<title>Just a moment...</title>",  # Cloudflare
