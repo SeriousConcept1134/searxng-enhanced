@@ -26,6 +26,9 @@
 {%- if is_video_search and preferences.get_value('video_grid') -%}
   {%- set results_class = results_class + ['video-grid'] -%}
 {%- endif %}
+{%- if not preferences.get_value('keyword_highlight') -%}
+  {%- set results_class = results_class + ['no-keyword-highlight'] -%}
+{%- endif %}
 <div id="results" class="{{ results_class|join(' ')|trim }}"
   {%- if is_video_search %} style="--video-size: {{ preferences.get_value('video_grid_size') }}px"
   {%- elif is_image_search %} style="--image-size: {{ preferences.get_value('image_grid_size') }}px"

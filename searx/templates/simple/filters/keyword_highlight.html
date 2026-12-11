@@ -1,0 +1,6 @@
+{%- if not preferences.key_value_settings['keyword_highlight'].locked -%}
+<div class="filter-item">{{- '' -}}
+  <label for="keyword_highlight">{{ _('Highlight') }}</label>{{- '' -}}
+  <input type="checkbox" id="keyword_highlight" class="checkbox-onoff"{% if preferences.get_value('keyword_highlight') %} checked{% endif %}>{{- '' -}}
+</div>
+{%- endif -%}

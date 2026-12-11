@@ -170,6 +170,9 @@ ui:
   video_grid_size: 300
   # Image searches: default height of the image rows (100-400px).
   image_grid_size: 192
+  # Highlight the keywords of the query in the results (the user can toggle it
+  # in the search filters).
+  keyword_highlight: true
   # Truncate long result descriptions after result_truncation_limit
   # characters (50-1000), the full text is shown by a click on a button.
   result_truncation: true

@@ -557,6 +557,10 @@ class Preferences:
                 maximum=400,
                 locked="image_grid_size" in self.cfg.lock,
             ),
+            'keyword_highlight': BooleanSetting(
+                get_setting("ui.keyword_highlight"),
+                locked="keyword_highlight" in self.cfg.lock,
+            ),
             'result_truncation': BooleanSetting(
                 get_setting("ui.result_truncation"),
                 locked="result_truncation" in self.cfg.lock,

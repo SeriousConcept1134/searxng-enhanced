@@ -1,0 +1,16 @@
+<fieldset>{{- '' -}}
+  <legend>{{ _('Highlight keywords') }}</legend>{{- '' -}}
+  <p class="value">{{- '' -}}
+    <input type="checkbox" {{- ' ' -}}
+           name="keyword_highlight" {{- ' ' -}}
+           aria-labelledby="pref_keyword_highlight" {{- ' ' -}}
+           class="checkbox-onoff" {{- ' ' -}}
+           {%- if preferences.get_value('keyword_highlight') -%}
+             checked
+           {%- endif -%}{{- ' ' -}}
+           >{{- '' -}}
+  </p>{{- '' -}}
+  <div class="description" id="pref_keyword_highlight">
+    {{- _('Highlight the keywords of the search in the results') -}}
+  </div>{{- '' -}}
+</fieldset>{{- '' -}}

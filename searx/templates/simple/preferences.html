@@ -213,6 +213,9 @@
     {%- if 'video_grid' not in locked_preferences -%}
       {%- include 'simple/preferences/video_grid.html' -%}
     {%- endif -%}
+    {%- if 'keyword_highlight' not in locked_preferences -%}
+      {%- include 'simple/preferences/keyword_highlight.html' -%}
+    {%- endif -%}
     {%- if 'result_truncation' not in locked_preferences -%}
       {%- include 'simple/preferences/result_truncation.html' -%}
     {%- endif -%}

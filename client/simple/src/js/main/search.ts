@@ -84,6 +84,15 @@ if (document.querySelector("div.search_filters")) {
     listen("change", languageElement, () => searchForm.requestSubmit());
   }
 
+  // keyword highlighting in the results
+  const keywordHighlight = document.querySelector<HTMLInputElement>("input#keyword_highlight");
+  if (keywordHighlight) {
+    listen("change", keywordHighlight, () => {
+      document.getElementById("results")?.classList.toggle("no-keyword-highlight", !keywordHighlight.checked);
+      setCookie("keyword_highlight", keywordHighlight.checked ? "1" : "0");
+    });
+  }
+
   // results per page (video & image searches): remember the selection
   const resultsPerPageElement = document.querySelector<HTMLSelectElement>("select#results_per_page");
   if (resultsPerPageElement) {
