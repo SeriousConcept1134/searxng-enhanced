@@ -2139,6 +2139,10 @@ engines:
   - name: pypi
     shortcut: pypi
     engine: pypi
+    # Fastly challenge (reloads the page), see outgoing.browser_solver
+    browser_solver: clearance
+    browser_solver_wait: 10
+    timeout: 20.0
 
   - name: quark
     quark_category: general

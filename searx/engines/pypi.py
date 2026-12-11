@@ -44,7 +44,11 @@ def response(resp):
     for entry in eval_xpath_list(dom, '/html/body/main/div/div/div/form/div/ul/li/a[@class="package-snippet"]'):
         url = base_url + extract_text(eval_xpath_getindex(entry, './@href', 0))  # type: ignore
         title = extract_text(eval_xpath_getindex(entry, './h3/span[@class="package-snippet__name"]', 0))
-        version = extract_text(eval_xpath_getindex(entry, './h3/span[@class="package-snippet__version"]', 0))
+        # the search results no longer show the version
+        version = extract_text(
+            eval_xpath_getindex(entry, './h3/span[@class="package-snippet__version"]', 0, default=None),
+            allow_none=True,
+        )
         created_at = extract_text(
             eval_xpath_getindex(entry, './h3/span[@class="package-snippet__created"]/time/@datetime', 0)
         )
