@@ -187,6 +187,7 @@ def response(resp: "SXNG_Response") -> EngineResults:
                     content=content,
                     iframe_src=media_url,
                     length=duration,
+                    thumbnail=thumbnail,
                 )
             )
             continue
