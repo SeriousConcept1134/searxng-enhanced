@@ -27,3 +27,6 @@ searx/version_frozen.py
 .dir-locals.el
 
 .python-version
+
+# local image of the searxng-enhanced fork (README.md uses searxng_enhanced.png)
+searxng_enhanced2.png
