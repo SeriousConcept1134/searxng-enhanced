@@ -9,6 +9,7 @@ from searx.locales import locales_initialize
 from searx.preferences import (
     Setting,
     EnumStringSetting,
+    IntegerSetting,
     MapSetting,
     SearchLanguageSetting,
     MultipleChoiceSetting,
@@ -25,7 +26,7 @@ locales_initialize()
 favicons.init()
 
 
-class TestSettings(SearxTestCase):
+class TestSettings(SearxTestCase):  # pylint: disable=too-many-public-methods
 
     # map settings
 
@@ -47,6 +48,26 @@ class TestSettings(SearxTestCase):
         self.assertEqual(setting.get_value(), 3)
         setting.parse('bat')
         self.assertEqual(setting.get_value(), 2)
+
+    # integer settings
+
+    def test_integer_setting_invalid_default_value(self):
+        with self.assertRaises(ValidationException):
+            IntegerSetting(5, minimum=10, maximum=20)
+
+    def test_integer_setting_invalid_value(self):
+        setting = IntegerSetting(15, minimum=10, maximum=20)
+        with self.assertRaises(ValidationException):
+            setting.parse('dog')
+
+    def test_integer_setting_range(self):
+        setting = IntegerSetting(15, minimum=10, maximum=20)
+        setting.parse('12')
+        self.assertEqual(setting.get_value(), 12)
+        setting.parse('5')
+        self.assertEqual(setting.get_value(), 10)
+        setting.parse('50')
+        self.assertEqual(setting.get_value(), 20)
 
     # enum settings
 

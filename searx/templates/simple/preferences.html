@@ -210,6 +210,9 @@
     {%- if 'search_on_category_select' not in locked_preferences -%}
       {%- include 'simple/preferences/search_on_category_select.html' -%}
     {%- endif -%}
+    {%- if 'video_grid' not in locked_preferences -%}
+      {%- include 'simple/preferences/video_grid.html' -%}
+    {%- endif -%}
     {%- include 'simple/preferences/hotkeys.html' -%}
     {%- include 'simple/preferences/urlformatting.html' -%}
     {{- plugin_preferences('ui') -}}

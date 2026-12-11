@@ -253,6 +253,9 @@ SCHEMA: dict[str, t.Any] = {
         'search_on_category_select': SettingsValue(bool, True),
         'hotkeys': SettingsValue(('default', 'vim'), 'default'),
         'url_formatting': SettingsValue(('pretty', 'full', 'host'), 'pretty'),
+        'video_grid': SettingsValue(bool, False),
+        'video_grid_size': SettingsValue(int, 300),
+        'image_grid_size': SettingsValue(int, 192),
     },
     "preferences": SettingsPref,
     'outgoing': {

@@ -85,6 +85,32 @@ class StringSetting(Setting):
     """Setting of plain string values"""
 
 
+class IntegerSetting(Setting):
+    """Setting of an integer value, values out of range are limited to the
+    range ``[minimum, maximum]``"""
+
+    value: int
+
+    def __init__(self, default_value: int, minimum: int, maximum: int, locked: bool = False):
+        super().__init__(default_value, locked)
+        self.minimum = minimum
+        self.maximum = maximum
+        if not minimum <= default_value <= maximum:
+            raise ValidationException('Invalid default value')
+
+    def parse(self, data: str):
+        """Parse and validate ``data`` and store the result at ``self.value``"""
+        try:
+            value = int(data)
+        except ValueError as e:
+            raise ValidationException('Invalid number: {0}'.format(data)) from e
+        self.value = min(max(value, self.minimum), self.maximum)
+
+    def save(self, name: str, resp: flask.Response):
+        """Save cookie ``name`` in the HTTP response object"""
+        resp.set_cookie(name, str(self.value), max_age=COOKIE_MAX_AGE)
+
+
 class EnumStringSetting(Setting):
     """Setting of a value which can only come from the given choices"""
 
@@ -514,6 +540,22 @@ class Preferences:
                 get_setting("search.image_results_per_page"),
                 locked="image_results_per_page" in self.cfg.lock,
                 map={str(n): n for n in IMAGE_RESULTS_PER_PAGE},
+            ),
+            'video_grid': BooleanSetting(
+                get_setting("ui.video_grid"),
+                locked="video_grid" in self.cfg.lock,
+            ),
+            'video_grid_size': IntegerSetting(
+                get_setting("ui.video_grid_size"),
+                minimum=150,
+                maximum=500,
+                locked="video_grid_size" in self.cfg.lock,
+            ),
+            'image_grid_size': IntegerSetting(
+                get_setting("ui.image_grid_size"),
+                minimum=100,
+                maximum=400,
+                locked="image_grid_size" in self.cfg.lock,
             ),
         }
 

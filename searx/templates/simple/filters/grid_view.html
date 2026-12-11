@@ -1,0 +1,19 @@
+{%- if is_video_search -%}
+  {%- if not preferences.key_value_settings['video_grid'].locked -%}
+<div class="filter-item">{{- '' -}}
+  <label for="video_grid">{{ _('Grid view') }}</label>{{- '' -}}
+  <input type="checkbox" id="video_grid" class="checkbox-onoff"{% if preferences.get_value('video_grid') %} checked{% endif %}>{{- '' -}}
+</div>
+  {%- endif -%}
+  {%- if not preferences.key_value_settings['video_grid_size'].locked -%}
+<div class="filter-item" id="grid_size_filter"{% if not preferences.get_value('video_grid') %} hidden{% endif %}>{{- '' -}}
+  <label for="grid_size">{{ _('Size') }}</label>{{- '' -}}
+  <input type="range" id="grid_size" data-preference="video_grid_size" data-css-var="--video-size" min="150" max="500" value="{{ preferences.get_value('video_grid_size') }}">{{- '' -}}
+</div>
+  {%- endif -%}
+{%- elif is_image_search and not preferences.key_value_settings['image_grid_size'].locked -%}
+<div class="filter-item">{{- '' -}}
+  <label for="grid_size">{{ _('Size') }}</label>{{- '' -}}
+  <input type="range" id="grid_size" data-preference="image_grid_size" data-css-var="--image-size" min="100" max="400" value="{{ preferences.get_value('image_grid_size') }}">{{- '' -}}
+</div>
+{%- endif -%}

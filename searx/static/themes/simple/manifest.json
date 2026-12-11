@@ -32,6 +32,7 @@
       "src/js/main/search.ts",
       "src/js/main/autocomplete.ts",
       "src/js/main/results.ts",
+      "src/js/main/grid.ts",
       "src/js/main/preferences.ts"
     ]
   },
@@ -43,6 +44,16 @@
     "imports": [
       "src/js/index.ts",
       "_BaJ0EYYN.min.js"
+    ]
+  },
+  "src/js/main/grid.ts": {
+    "file": "chunk/DPHcKzrz.min.js",
+    "name": "grid",
+    "src": "src/js/main/grid.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/js/index.ts",
+      "_CtSDYmf_.min.js"
     ]
   },
   "src/js/main/keyboard.ts": {

@@ -58,6 +58,10 @@ ready(
     void import("./main/results.ts");
     void import("./main/search.ts");
 
+    if (document.querySelector("input#video_grid, input#grid_size")) {
+      void import("./main/grid.ts");
+    }
+
     if (settings.autocomplete) {
       void import("./main/autocomplete.ts");
     }

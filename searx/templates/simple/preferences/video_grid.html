@@ -1,0 +1,16 @@
+<fieldset>{{- '' -}}
+  <legend>{{ _('Video grid view') }}</legend>{{- '' -}}
+  <p class="value">{{- '' -}}
+    <input type="checkbox" {{- ' ' -}}
+           name="video_grid" {{- ' ' -}}
+           aria-labelledby="pref_video_grid" {{- ' ' -}}
+           class="checkbox-onoff" {{- ' ' -}}
+           {%- if preferences.get_value('video_grid') -%}
+             checked
+           {%- endif -%}{{- ' ' -}}
+           >{{- '' -}}
+  </p>{{- '' -}}
+  <div class="description" id="pref_video_grid">
+    {{- _('Show video results in a grid') -}}
+  </div>{{- '' -}}
+</fieldset>{{- '' -}}

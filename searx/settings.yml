@@ -164,6 +164,12 @@ ui:
   hotkeys: default
   # URL formatting: pretty, full or host
   url_formatting: pretty
+  # Video searches: show results in a grid (the user can toggle it in the
+  # search filters) and the default width of the grid items (150-500px).
+  video_grid: false
+  video_grid_size: 300
+  # Image searches: default height of the image rows (100-400px).
+  image_grid_size: 192
 
 preferences:
   # Lock arbitrary settings on the preferences page.

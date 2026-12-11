@@ -9,7 +9,7 @@
     .ltr-float-left();
     .ltr-margin-right(1rem);
     .ltr-margin-left(0);
-    width: 10rem !important;
+    width: 20rem !important;
     aspect-ratio: 16 / 9 !important;
   }
 
@@ -21,5 +21,170 @@
     width: 100%;
     aspect-ratio: 16 / 9;
     padding: 10px 0 0 0;
+  }
+
+  .result-metadata-container {
+    display: block;
+  }
+
+  .published_date,
+  .result_length,
+  .result_views,
+  .result_author {
+    font-size: 0.8em;
+    color: var(--color-result-publishdate-font);
+    font-weight: normal;
+  }
+}
+
+@media screen and (max-width: @phone) {
+  .result-videos a.thumbnail_link {
+    width: 10rem !important;
+  }
+}
+
+/*
+  Video grid view: the results are shown in a grid of cards, the width of the
+  cards is set by the custom property --video-size (size slider).
+*/
+
+#main_results div#results.video-grid {
+  margin: 1rem @results-tablet-offset 0 @results-tablet-offset;
+  display: grid;
+  grid-template:
+    "corrections" min-content
+    "answers" min-content
+    "sidebar" min-content
+    "urls" 1fr
+    "pagination" min-content
+    / 100%;
+  gap: 0;
+
+  #sidebar {
+    margin-bottom: 1rem;
+  }
+
+  #urls {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  // keep the cards of the last row left aligned
+  #urls::after {
+    flex-grow: 10;
+    content: "";
+  }
+
+  #backToTop {
+    .ltr-left(auto);
+    .ltr-right(1rem);
+  }
+
+  #pagination {
+    margin-top: 1rem;
+  }
+
+  .result-videos {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    width: var(--video-size, 300px);
+    margin: 0;
+    padding: 0.5rem;
+    border: 1px solid var(--color-result-border);
+    border-radius: 8px;
+    background: var(--color-result-background);
+
+    // the children of .result_inner are ordered as cards items
+    .result_inner {
+      display: contents;
+    }
+
+    // order of the card items: URL, engines, thumbnail, title, description,
+    // metadata, "show video" button and the embedded video (:where() keeps
+    // the specificity of the default low)
+    > *,
+    :where(.result_inner) > * {
+      order: 10;
+    }
+
+    .url_header {
+      order: 1;
+
+      // the cards are too narrow for the path, show the host only
+      .url_wrapper > :not(:first-child) {
+        display: none;
+      }
+    }
+
+    .engines {
+      order: 2;
+      float: none;
+      display: flex;
+      justify-content: flex-start;
+      margin: 0 0 0.5rem 0;
+      padding: 0;
+
+      span,
+      a,
+      svg {
+        font-size: 0.8rem;
+        line-height: 1;
+        margin-top: 0;
+      }
+    }
+
+    a.thumbnail_link {
+      order: 3;
+      float: none;
+      width: 100% !important;
+      margin: 0 0 0.5rem 0;
+    }
+
+    h3 {
+      order: 4;
+      margin: 0 0 0.5rem 0;
+      font-size: 1rem;
+      overflow-wrap: anywhere;
+    }
+
+    .content {
+      order: 5;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      font-size: 0.85rem;
+      line-height: 1.2;
+    }
+
+    .result-metadata-container {
+      order: 6;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      margin-top: 0.5rem;
+
+      > * {
+        display: block;
+        margin: 0;
+        padding: 0;
+        line-height: 1;
+      }
+    }
+
+    .altlink {
+      order: 7;
+    }
+
+    .break {
+      display: none;
+    }
+
+    .embedded-video {
+      order: 8;
+    }
   }
 }

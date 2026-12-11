@@ -221,6 +221,25 @@ button.category_button {
       color: var(--color-base-font);
     }
   }
+
+  // switches and sliders (grid view, grid size ..)
+  .filter-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 0.5rem;
+    font-size: 0.9rem;
+    color: var(--color-search-font);
+    white-space: nowrap;
+
+    &[hidden] {
+      display: none;
+    }
+
+    input[type="range"] {
+      margin: 0;
+    }
+  }
 }
 
 @media screen and (max-width: @tablet) {
