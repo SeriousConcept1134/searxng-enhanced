@@ -222,6 +222,24 @@ table {
   #pref-hash-input {
     width: 100%;
   }
+
+  .save-confirmation {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    .ltr-margin-left(1rem);
+    color: var(--color-success);
+    font-weight: bold;
+    transition: opacity 1s ease-in-out;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &.fade-out {
+      opacity: 0;
+    }
+  }
 }
 
 @media screen and (max-width: @tablet) {

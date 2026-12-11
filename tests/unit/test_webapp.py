@@ -187,6 +187,15 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
         self.assertIn(b'<div id="categories_container">', result.data)
         self.assertIn(b'<legend id="pref_ui_locale">Interface language</legend>', result.data)
 
+    def test_preferences_background_save(self):
+        headers = {'X-Requested-With': 'XMLHttpRequest'}
+        result = self.client.post('/preferences', data={'safesearch': '2'}, headers=headers)
+        self.assertEqual(result.status_code, 204)
+        self.assertTrue(any(c.startswith('safesearch=2;') for c in result.headers.getlist('Set-Cookie')))
+
+        result = self.client.post('/preferences', data={'safesearch': '9'}, headers=headers)
+        self.assertEqual(result.status_code, 400)
+
     def test_browser_locale(self):
         result = self.client.get('/preferences', headers={'Accept-Language': 'zh-tw;q=0.8'})
         self.assertEqual(result.status_code, 200)

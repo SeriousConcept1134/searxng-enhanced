@@ -74,3 +74,39 @@ listen("click", "#copy-hash", async function (this: HTMLElement) {
     this.textContent = this.dataset.copiedText;
   }
 });
+
+// Save the preferences in the background and stay on the page.  If the
+// server rejects the settings, the form is submitted to show the error.
+const preferencesForm = document.querySelector<HTMLFormElement>("form#search_form");
+const saveConfirmation = document.getElementById("save-confirmation");
+
+if (preferencesForm && saveConfirmation) {
+  let fadeTimer: number | undefined;
+
+  listen("submit", preferencesForm, async (event: Event) => {
+    event.preventDefault();
+
+    try {
+      const response = await fetch(preferencesForm.action, {
+        method: "POST",
+        body: new FormData(preferencesForm),
+        headers: { "X-Requested-With": "XMLHttpRequest" }
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    } catch (error) {
+      console.error("Error saving preferences:", error);
+      preferencesForm.submit();
+      return;
+    }
+
+    window.clearTimeout(fadeTimer);
+    saveConfirmation.classList.remove("fade-out");
+    saveConfirmation.hidden = false;
+    fadeTimer = window.setTimeout(() => {
+      saveConfirmation.classList.add("fade-out");
+      fadeTimer = window.setTimeout(() => {
+        saveConfirmation.hidden = true;
+      }, 1000);
+    }, 1000);
+  });
+}

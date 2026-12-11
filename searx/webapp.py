@@ -904,10 +904,18 @@ def preferences():
 
     # save preferences
     if sxng_request.method == 'POST':
-        resp = make_response(redirect(url_for('index', _external=True)))
+        # the preferences page saves the preferences in the background and
+        # stays on the page (see client/simple/src/js/main/preferences.ts)
+        background_save = sxng_request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        if background_save:
+            resp = Response(status=204)
+        else:
+            resp = make_response(redirect(url_for('index', _external=True)))
         try:
             sxng_request.preferences.parse_form(sxng_request.form)
         except ValidationException:
+            if background_save:
+                return Response(status=400)
             sxng_request.errors.append(gettext('Invalid settings, please edit your preferences'))
             return resp
         return sxng_request.preferences.save(resp)
