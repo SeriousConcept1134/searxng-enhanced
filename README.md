@@ -91,13 +91,14 @@ and targeted bug fixes — without compromising the core privacy guarantees.
 <details>
 <summary>🛠️ <b>6. Engine Fixes</b></summary>
 
-- <b>\[fix\] Google News:</b> Updated parsing logic to resolve zero returned results issue. And an additional separate issue where thumbnails were not loading correctly alongside the results.
-- <b>\[fix\] Google Videos:</b> Updated parsing logic to resolve zero returned results issue. Also fixed an additional parsing issue where the result descriptions were missing.
-- <b>\[fix\] Google (main):</b> Fixed parsing issues that caused missing results and incorrect extraction of elements like title, description, or thumbnails.
-- <b>\[fix\] Google (all):</b> Enhanced the parsing logic to prevent a duplicate results issue in some edge cases.
-- <b>\[fix\] YouTube videos:</b> Restored missing video descriptions in results.
-- <b>\[fix\] Wikicommons Engine:</b> Fixed an issue where video and audio results from Wikimedia Commons were missing thumbnails.
-- <b>\[fix\] Bing Images:</b> Added logic to filter out unsupported special characters returned in image descriptions
+- <b>\[fix\] YouTube:</b> Restored missing video descriptions, and fixed the next pages of results, which failed with an error.
+- <b>\[fix\] DuckDuckGo Images, Videos and News:</b> Fixed the "access denied" errors that made these engines return no results.
+- <b>\[fix\] Arch Linux Wiki:</b> Passes the wiki's bot protection again (no results before), and English searches no longer return unrelated translated pages.
+- <b>\[fix\] Solid Torrents:</b> Follows the move of the site to bitsearch.eu and its new layout.
+- <b>\[fix\] Currency converter:</b> Currency codes in lower case (e.g. `10 usd to eur`) are recognized.
+- <b>\[fix\] Wikicommons:</b> Video results show their thumbnails.
+- <b>\[fix\] Bot protection (Anubis):</b> Solved challenges were rejected when an engine used its own User-Agent; fixed for all engines using the solver.
+- <b>Google:</b> Google currently blocks scraping of its search pages for all engines (also upstream). Google results are provided by the "google cse" and "google cse images" engines, which work and are enabled by default.
 </details>
 
 All features and fixes were meticulously planned, executed, fully tested and confirmed working before committing. Code additions follow the project guidelines and workflows in an effort to maintain a clean development process.
