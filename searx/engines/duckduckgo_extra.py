@@ -8,14 +8,13 @@ import typing as t
 
 from datetime import datetime
 from urllib.parse import urlencode
-from urllib.parse import quote_plus
 
 from searx.result_types import EngineResults, MainResult, Image, Video
-from searx.utils import html_to_text, extr
-from searx.network import get  # see https://github.com/searxng/searxng/issues/762
+from searx.utils import eval_xpath_getindex, html_to_text
+from searx.network import post  # see https://github.com/searxng/searxng/issues/762
 
 from searx.engines.duckduckgo import fetch_traits  # pylint: disable=unused-import
-from searx.engines.duckduckgo import get_ddg_lang, get_vqd, set_vqd
+from searx.engines.duckduckgo import ddg_url, get_ddg_lang, get_vqd, set_vqd
 
 if t.TYPE_CHECKING:
     from searx.extended_types import SXNG_Response
@@ -57,30 +56,36 @@ def fetch_vqd(
     query: str,
     params: "OnlineParams",
 ):
+    """Get the ``vqd`` value of the query from DDG-html (no-JS), the same way
+    the :py:obj:`duckduckgo <searx.engines.duckduckgo>` engine does (the
+    JS-page duckduckgo.com answers bot-like requests with HTTP 202)."""
 
-    logger.debug("fetch_vqd: request value from from duckduckgo.com")
-    resp = get(
-        url=f"https://duckduckgo.com/?q={quote_plus(query)}&iar=images&t=h_",
-        headers=params["headers"],
+    logger.debug("fetch_vqd: request value from %s", ddg_url)
+    resp = post(
+        url=ddg_url,
+        data={"q": query, "b": ""},
+        headers={
+            **params["headers"],
+            "Referer": ddg_url,
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Sec-Fetch-Dest": "document",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "same-origin",
+            "Sec-Fetch-User": "?1",
+        },
         impersonate=params["impersonate"],
         timeout=2,
     )
 
     value = ""
     if resp.status_code == 200:
-        value = extr(resp.text, 'vqd="', '"')
-        if value:
-            logger.debug("vqd value from duckduckgo.com request: '%s'", value)
-        else:
-            logger.error("vqd: can't parse value from ddg response (return empty string)")
-            return ""
-    else:
-        logger.error("vqd: got HTTP %s from duckduckgo.com", resp.status_code)
+        value = eval_xpath_getindex(resp.html(), '//input[@name="vqd"]/@value', 0, default="")
+    if not value:
+        logger.error("vqd: no value in the response from %s (HTTP %s)", ddg_url, resp.status_code)
+        return ""
 
-    if value:
-        set_vqd(query=query, value=value, params=params)
-    else:
-        logger.error("none vqd value from duckduckgo.com: HTTP %s", resp.status_code)
+    logger.debug("vqd value from %s: '%s'", ddg_url, value)
+    set_vqd(query=query, value=value, params=params)
     return value
 
 
