@@ -50,6 +50,8 @@ ENGINE_DEFAULT_ARGS: dict[str, t.Any] = {
     "about": EngineAbout(),
     "using_tor_proxy": False,
     "send_accept_language_header": True,
+    "browser_solver": "",
+    "browser_solver_wait": 0,
     "tokens": [],
     "weight": 1.0,
 }

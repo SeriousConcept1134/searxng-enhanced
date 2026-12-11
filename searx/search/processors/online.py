@@ -11,6 +11,8 @@ import ssl
 from curl_cffi.requests.exceptions import RequestException, Timeout
 
 import searx.network
+from searx import browser_solver
+from searx.network.raise_for_httperror import raise_for_httperror
 from searx.exceptions import (
     SearxEngineAccessDeniedException,
     SearxEngineCaptchaException,
@@ -165,6 +167,32 @@ class OnlineProcessor(EngineProcessor):
         return params
 
     def _send_http_request(self, params: OnlineParams):
+        """Send the request of the engine, if the engine uses the browser solver
+        (:py:obj:`searx.browser_solver`) the JavaScript challenges are passed
+        with the browser."""
+
+        solver_mode = browser_solver.engine_mode(self.engine)
+        if not solver_mode:
+            return self._send_request(params)
+        if solver_mode == "render":
+            return browser_solver.render(self.engine, params)
+
+        # clearance: send the request with the browser's identity, if the
+        # response is a challenge load the page in the browser
+        browser_solver.apply_clearance(self.engine.name, params)
+        raise_for_status = params.get("raise_for_httperror", True)
+        params["raise_for_httperror"] = False
+        response = self._send_request(params)
+        params["raise_for_httperror"] = raise_for_status
+
+        if browser_solver.is_challenge(response):
+            self.logger.debug("challenge detected, load the page in the browser")
+            return browser_solver.render(self.engine, params)
+        if raise_for_status:
+            raise_for_httperror(response)
+        return response
+
+    def _send_request(self, params: OnlineParams):
 
         # create dictionary which contain all information about the request
         request_args: dict[str, t.Any] = {

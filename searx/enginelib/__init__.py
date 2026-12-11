@@ -347,6 +347,14 @@ class Engine(abc.ABC):  # pylint: disable=too-few-public-methods
     selected by the user is used to build and send a ``Accept-Language`` header
     in the request to the origin search engine."""
 
+    browser_solver: str = ""
+    """Pass JavaScript challenges of the origin with a browser: ``clearance`` or
+    ``render``, see :py:obj:`searx.browser_solver`."""
+
+    browser_solver_wait: int = 0
+    """Seconds the browser waits after loading the page (challenges that reload
+    the page), see :py:obj:`searx.browser_solver`."""
+
     tokens: list[str] = []
     """A list of secret tokens to make this engine *private*, more details see
     :ref:`private engines`."""

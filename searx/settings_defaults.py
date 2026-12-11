@@ -278,6 +278,11 @@ SCHEMA: dict[str, t.Any] = {
         'using_tor_proxy': SettingsValue(bool, False),
         'extra_proxy_timeout': SettingsValue(int, 0),
         'networks': {},
+        # browser solver for JavaScript challenges (see searx.browser_solver)
+        'browser_solver': {
+            'url': SettingsValue((None, False, str), ''),
+            'timeout': SettingsValue(int, 60),
+        },
     },
     'plugins': SettingsValue(dict, {}),
     'categories_as_tabs': SettingsValue(dict, CATEGORIES_AS_TABS),

@@ -234,6 +234,14 @@ outgoing:
   #    - 1.1.1.1
   #    - 1.1.1.2
   #    - fe80::/126
+  #
+  # Browser solver for JavaScript challenges (e.g. FlareSolverr): engines with
+  # "browser_solver: clearance|render" pass the challenges of their origin with
+  # a real browser, see searx/browser_solver.py
+  #
+  #  browser_solver:
+  #    url: http://flaresolverr:8191/v1
+  #    timeout: 60
 
 
 # Plugin configuration, for more details see
