@@ -12,6 +12,11 @@ from tests import SearxTestCase
 class BraveEngineTests(SearxTestCase):
     '''Unit tests specific to the Brave engine'''
 
+    def test_has_page_url(self):
+        self.assertTrue(brave.has_page_url({"url": "https://www.reddit.com/r/x"}))
+        self.assertFalse(brave.has_page_url({"url": "/go/v1/AU2yjnTcrJaIax04bAFl"}))
+        self.assertFalse(brave.has_page_url({}))
+
     # extract_iife_object
     @parameterized.expand(
         [

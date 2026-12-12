@@ -121,7 +121,7 @@ import json
 import re
 import typing as t
 from collections.abc import Callable
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 from dateutil import parser
 
@@ -378,7 +378,8 @@ def _parse_secondary_items(json_data: dict[str, t.Any], results: EngineResults):
     videos_resp: dict[str, t.Any] = body_resp.get("videos", {})
     if videos_resp and "results" in videos_resp:
         for result in videos_resp.get("results", []):
-            results.add(parse_video_result(result))
+            if has_page_url(result):
+                results.add(parse_video_result(result))
     # related queries -> suggestion
     query: dict[str, t.Any] = body_resp.get("query", {})
     if query and "related_queries" in query:
@@ -453,6 +454,13 @@ def _get_response_data(json_data: dict[str, t.Any], category: str | None = None)
         raise SearxEngineResponseException(f"Unexpected Brave JSON structure for category {category!r}") from e
 
 
+def has_page_url(result: dict[str, t.Any]) -> bool:
+    """Brave sends some results with a redirect of Brave (``/go/v1/..``)
+    instead of the URL of the page: these results can't be opened and are
+    dropped."""
+    return bool(urlparse(result.get("url") or "").netloc)
+
+
 def _parse_results(parse_func: Callable[..., MainResult | Image], resp: "SXNG_Response") -> EngineResults:
     """Extract json data and loop through result list
     The suppled :py.obj:`parse_func` parses individual result items
@@ -472,7 +480,9 @@ def _parse_results(parse_func: Callable[..., MainResult | Image], resp: "SXNG_Re
 
     json_results: list[dict[str, t.Any]] = json_resp["results"]
     for result in json_results:
-        results.add(parse_func(result))
+        parsed = parse_func(result)
+        if has_page_url(result):
+            results.add(parsed)
 
     # general search / goggle might have secondary items
     if brave_category in ("search", "goggles"):
