@@ -19,6 +19,7 @@ import re
 from urllib.parse import quote_plus, urljoin
 
 from searx.utils import html_to_text, extract_text, eval_xpath
+from searx.exceptions import SearxEngineCaptchaException, SearxEngineResponseException
 from searx.result_types import EngineResults
 from searx.enginelib import EngineCache
 from searx.network import get
@@ -76,15 +77,15 @@ def _fetch_first_page_link(
         impersonate=impersonate,
     )
 
-    if resp.status_code != 200:
-        logger.error("vqd: got HTTP %s from duckduckgo.com", resp.status_code)
+    if "DDG.deep.anomalyDetectionBlock" in resp.text:
+        # set suspend time to zero is OK --> ddg does not block the IP
+        raise SearxEngineCaptchaException(suspended_time=0, message="anomaly detection")
 
     dom = resp.html()
     first_page_link = extract_text(eval_xpath(dom, "//link[@id='deep_preload_link']/@href"))
 
     if not first_page_link:
-        logger.error("vqd: failed to load first page JS url from ddg response (return empty string)")
-        return ""
+        raise SearxEngineResponseException(f"no link to the first results page (HTTP {resp.status_code})")
 
     logger.debug("got link to first page from duckduckgo.com request: '%s'", first_page_link)
     CACHE.set(cache_key, first_page_link, expire=7200)
