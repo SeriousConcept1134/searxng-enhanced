@@ -180,6 +180,14 @@ article[data-vim-selected].category-social {
   border-top-left-radius: 0.3rem;
 }
 
+// Font sizes of the results like on Google's results page: the title 22px
+// (line height 28px), the description 14px (line height 22px).  1rem is 14.4px
+// (90% of the browser's default of 16px), the link of the title is 1.1em.
+@result-title-font-size: (22rem / 14.4 / 1.1);
+@result-title-line-height: (28 / 22);
+@result-content-font-size: (14rem / 14.4);
+@result-content-line-height: (22 / 14);
+
 .result {
   margin: @results-margin 0;
   padding: @result-padding;
@@ -188,7 +196,8 @@ article[data-vim-selected].category-social {
   .ltr-border-left(0.2rem solid transparent);
 
   h3 {
-    font-size: 1.2rem;
+    font-size: @result-title-font-size;
+    line-height: @result-title-line-height;
     overflow-wrap: break-word;
     margin: 0.4rem 0 0.4rem 0;
     padding: 0;
@@ -219,12 +228,12 @@ article[data-vim-selected].category-social {
 
   .content,
   .stat {
-    font-size: 0.9em;
+    font-size: @result-content-font-size;
     margin: 0;
     padding: 0;
     max-width: 54em;
     overflow-wrap: break-word;
-    line-height: 1.24;
+    line-height: @result-content-line-height;
 
     .highlight {
       color: var(--color-result-description-highlight-font);
