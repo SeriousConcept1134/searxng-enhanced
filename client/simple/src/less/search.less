@@ -107,6 +107,15 @@ button.category_button {
     width: 30px;
     height: 30px;
     margin: 0.5rem 0 auto 0;
+
+    // the color of the theme style instead of the color in the SVG file
+    :not([fill="none"]) {
+      fill: var(--color-logo-fill);
+    }
+
+    :not([stroke="none"]) {
+      stroke: var(--color-logo-fill);
+    }
   }
 }
 
