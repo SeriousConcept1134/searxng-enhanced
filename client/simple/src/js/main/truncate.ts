@@ -8,7 +8,7 @@
 
 import { listen, settings } from "../toolkit.ts";
 
-const limit = settings.result_truncation_limit ?? 330;
+const limit = settings.result_truncation_limit ?? 200;
 
 // nothing is hidden if the rest is shorter than this
 const MIN_HIDDEN_LENGTH = 20;

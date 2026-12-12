@@ -183,7 +183,7 @@ ui:
   # Truncate long result descriptions after result_truncation_limit
   # characters (50-1000), the full text is shown by a click on a button.
   result_truncation: true
-  result_truncation_limit: 330
+  result_truncation_limit: 200
 
 preferences:
   # Lock arbitrary settings on the preferences page.

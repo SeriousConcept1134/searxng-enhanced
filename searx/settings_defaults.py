@@ -262,7 +262,7 @@ SCHEMA: dict[str, t.Any] = {
         'image_grid_size': SettingsValue(int, 192),
         'keyword_highlight': SettingsValue(bool, True),
         'result_truncation': SettingsValue(bool, True),
-        'result_truncation_limit': SettingsValue(int, 330),
+        'result_truncation_limit': SettingsValue(int, 200),
     },
     "preferences": SettingsPref,
     'outgoing': {
