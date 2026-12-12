@@ -380,7 +380,7 @@ docker logs searxng 2>&1 | Select-String -Pattern 'SearXNG|ERROR|Listening' | Se
 
 Compose v2 recreates containers whose image or configuration changed (no
 `--force-recreate` needed). The `searxng` log shows the version, e.g.
-`SearXNG 2026.12.11-afad5e05a` or newer.
+`SearXNG <date>-<commit>` of the latest commit of `dev`.
 
 ## 5. Verify
 
