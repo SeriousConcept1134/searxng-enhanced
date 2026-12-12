@@ -16,6 +16,9 @@ What changed on Linux (the Windows setup most likely has none of it yet):
 - **Old CSS mounts removed**: mounts of `size_adjustment.min.css*` over
   `sxng-ltr.min.css*` override the new theme and break the layout.
 - **`SEARXNG_CONTACT_URL`** environment variable.
+- **Site names** of the results (from Brave and Google CSE) are remembered in
+  `/var/cache/searxng/site_names.db` (`ui.site_names.db_url`), in the volume
+  `searxng-cache`.
 - **`settings.yml`**: browser solver; Google web/images/news/videos/scholar
   disabled (Google blocks scraping; "google cse" replaces them, enabled by
   default); Bing web switched off (Bing serves unrelated results or a CAPTCHA
@@ -192,6 +195,12 @@ server:
   image_proxy: true
 valkey:
   url: redis://redis:6379/0
+
+ui:
+  # names of the sites above the URL of the results (from Brave, Google CSE),
+  # in the volume searxng-cache: they survive a recreated container
+  site_names:
+    db_url: /var/cache/searxng/site_names.db
 
 outgoing:
   # FlareSolverr (docker-compose service "flaresolverr"): a real browser passes
