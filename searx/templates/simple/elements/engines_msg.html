@@ -1,9 +1,9 @@
 <div id="engines_msg">
   {% if (not results and not answers) or not max_response_time %}
-  <details class="sidebar-collapsible" open>
+  <details class="sidebar-collapsible" data-sidebar="engine_messages"{% if sidebar_open('engine_messages', True) %} open{% endif %}>
     <summary class="title" id="engines_msg-title">{{ _('Messages from the search engines') }}</summary>
   {% else %}
-  <details class="sidebar-collapsible">
+  <details class="sidebar-collapsible" data-sidebar="response_time"{% if sidebar_open('response_time') %} open{% endif %}>
     <summary class="title" id="engines_msg-title">{{ _('Response time') }}: {{ max_response_time | round(1) }} {{ _('seconds') }}</summary>
   {% endif %}
     <table class="engine-stats" id="engines_msg-table">

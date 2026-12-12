@@ -57,6 +57,7 @@ ready(
     void import("./main/keyboard.ts");
     void import("./main/results.ts");
     void import("./main/search.ts");
+    void import("./main/sidebar.ts");
 
     if (document.querySelector("input#video_grid, input#grid_size")) {
       void import("./main/grid.ts");

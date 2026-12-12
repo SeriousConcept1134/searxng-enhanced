@@ -32,6 +32,7 @@
       "src/js/main/search.ts",
       "src/js/main/autocomplete.ts",
       "src/js/main/results.ts",
+      "src/js/main/sidebar.ts",
       "src/js/main/grid.ts",
       "src/js/main/truncate.ts",
       "src/js/main/preferences.ts"
@@ -96,6 +97,15 @@
       "src/js/index.ts",
       "_CtSDYmf_.min.js",
       "_D2dOwMqv.min.js"
+    ]
+  },
+  "src/js/main/sidebar.ts": {
+    "file": "chunk/Cia-W5RB.min.js",
+    "name": "sidebar",
+    "src": "src/js/main/sidebar.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_CtSDYmf_.min.js"
     ]
   },
   "src/js/main/theme.ts": {

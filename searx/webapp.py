@@ -152,6 +152,18 @@ app.jinja_env.filters['group_engines_in_tab'] = group_engines_in_tab  # pylint: 
 app.secret_key = settings['server']['secret_key']
 
 
+@app.template_global()
+def sidebar_open(key: str, default: bool = False) -> bool:
+    """Open state of the collapsible box ``key`` in the sidebar of the results
+    page.  The client remembers the state the user has chosen in the cookies
+    ``sidebar_open`` and ``sidebar_closed`` (keys separated by dots)."""
+    if key in sxng_request.cookies.get('sidebar_open', '').split('.'):
+        return True
+    if key in sxng_request.cookies.get('sidebar_closed', '').split('.'):
+        return False
+    return default
+
+
 def get_locale():
     locale = localeselector()
     logger.debug("%s uses locale `%s`", urllib.parse.quote(sxng_request.url), locale)

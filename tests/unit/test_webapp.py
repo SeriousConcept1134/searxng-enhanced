@@ -125,6 +125,34 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
             result.data,
         )
 
+    def test_search_html_sidebar_default(self):
+        result = self.client.post('/search', data={'q': 'test'})
+
+        self.assertIn(b'data-sidebar="response_time">', result.data)
+        self.assertIn(b'data-sidebar="apis">', result.data)
+
+    def test_search_html_sidebar_remembered(self):
+        self.client.set_cookie('sidebar_open', 'suggestions.response_time')
+        self.client.set_cookie('sidebar_closed', 'apis')
+        result = self.client.post('/search', data={'q': 'test'})
+
+        self.assertIn(b'data-sidebar="response_time" open>', result.data)
+        self.assertIn(b'data-sidebar="apis">', result.data)
+
+    def test_search_html_sidebar_unknown_key(self):
+        self.client.set_cookie('sidebar_open', 'response')
+        result = self.client.post('/search', data={'q': 'test'})
+
+        self.assertIn(b'data-sidebar="response_time">', result.data)
+
+    def test_sidebar_open(self):
+        cookies = 'sidebar_open=suggestions.apis; sidebar_closed=infoboxes'
+        with searx.webapp.app.test_request_context(headers={'Cookie': cookies}):
+            self.assertTrue(searx.webapp.sidebar_open('apis'))
+            self.assertFalse(searx.webapp.sidebar_open('infoboxes', True))
+            self.assertTrue(searx.webapp.sidebar_open('engine_messages', True))
+            self.assertFalse(searx.webapp.sidebar_open('response_time'))
+
     def test_index_json(self):
         result = self.client.post('/', data={'q': 'test', 'format': 'json'})
         self.assertEqual(result.status_code, 308)
