@@ -10,7 +10,9 @@ The name of a site is taken from:
    (host without ``www.``): Brave's site names (:py:obj:`FROM_SEARCH_ENGINE`)
    are preferred to the ``og:site_name`` of the pages that Google CSE delivers
    (:py:obj:`FROM_PAGE`),
-3. otherwise the host of the URL without ``www.``.
+3. otherwise the name of the domain, capitalized: ``www.deviantart.com`` -->
+   *Deviantart*, ``mlcjapanese.co.jp`` --> *Mlcjapanese*
+   (:py:obj:`domain_name`).
 
 Names that look like taglines (too long, ``Name - Slogan``) are not used, like
 on Google's results page.  The remembered names are stored in the SQLite
@@ -45,40 +47,70 @@ FROM_PAGE = 1
 NAME_MAX_LENGTH = 32
 TAGLINE_SEPARATORS = (" | ", " - ", " – ", " — ", ": ")
 
+SECOND_LEVEL_DOMAINS = {
+    "ac",
+    "co",
+    "com",
+    "edu",
+    "gob",
+    "gov",
+    "ltd",
+    "me",
+    "mil",
+    "ne",
+    "net",
+    "nic",
+    "or",
+    "org",
+    "plc",
+}
+"""Second level domains under country code domains (``co.uk``, ``ne.jp`` ..):
+the name of the site is the label before them."""
+
 EXPIRE = 60 * 60 * 24 * 30
 """Seconds a remembered site name is kept."""
 
 KNOWN_SITES: dict[str, str] = {
+    "adobe.com": "Adobe",
     "aliexpress.com": "AliExpress",
     "amazon.co.uk": "Amazon",
     "amazon.com": "Amazon",
     "amazon.de": "Amazon",
     "apple.com": "Apple",
     "archive.org": "Internet Archive",
+    "artstation.com": "ArtStation",
     "askubuntu.com": "Ask Ubuntu",
     "bandcamp.com": "Bandcamp",
     "bbc.co.uk": "BBC",
     "bbc.com": "BBC",
+    "behance.net": "Behance",
     "bing.com": "Bing",
     "booking.com": "Booking.com",
     "britannica.com": "Britannica",
+    "canva.com": "Canva",
     "cnn.com": "CNN",
     "dailymotion.com": "Dailymotion",
     "developer.mozilla.org": "MDN Web Docs",
+    "deviantart.com": "DeviantArt",
     "dictionary.cambridge.org": "Cambridge Dictionary",
     "discord.com": "Discord",
     "docs.python.org": "Python documentation",
+    "dribbble.com": "Dribbble",
+    "dropbox.com": "Dropbox",
     "duckduckgo.com": "DuckDuckGo",
     "ebay.com": "eBay",
     "etsy.com": "Etsy",
     "facebook.com": "Facebook",
     "fandom.com": "Fandom",
+    "flickr.com": "Flickr",
     "geeksforgeeks.org": "GeeksforGeeks",
+    "gettyimages.com": "Getty Images",
     "github.com": "GitHub",
     "gitlab.com": "GitLab",
     "goodreads.com": "Goodreads",
     "google.com": "Google",
     "imdb.com": "IMDb",
+    "imgur.com": "Imgur",
     "instagram.com": "Instagram",
     "linkedin.com": "LinkedIn",
     "maps.google.com": "Google Maps",
@@ -87,18 +119,23 @@ KNOWN_SITES: dict[str, str] = {
     "merriam-webster.com": "Merriam-Webster",
     "microsoft.com": "Microsoft",
     "mozilla.org": "Mozilla",
+    "nasa.gov": "NASA",
     "nationalgeographic.com": "National Geographic",
     "netflix.com": "Netflix",
     "npmjs.com": "npm",
     "nytimes.com": "The New York Times",
     "openstreetmap.org": "OpenStreetMap",
+    "paypal.com": "PayPal",
+    "pexels.com": "Pexels",
     "pinterest.com": "Pinterest",
+    "pixiv.net": "pixiv",
     "play.google.com": "Google Play",
     "pypi.org": "PyPI",
     "python.org": "Python",
     "quora.com": "Quora",
     "reddit.com": "Reddit",
     "serverfault.com": "Server Fault",
+    "shutterstock.com": "Shutterstock",
     "soundcloud.com": "SoundCloud",
     "spotify.com": "Spotify",
     "stackexchange.com": "Stack Exchange",
@@ -112,12 +149,15 @@ KNOWN_SITES: dict[str, str] = {
     "tripadvisor.com": "Tripadvisor",
     "twitch.tv": "Twitch",
     "twitter.com": "X",
+    "unsplash.com": "Unsplash",
     "vimeo.com": "Vimeo",
     "w3schools.com": "W3Schools",
     "walmart.com": "Walmart",
     "whatsapp.com": "WhatsApp",
+    "who.int": "World Health Organization",
     "wikibooks.org": "Wikibooks",
     "wikidata.org": "Wikidata",
+    "wikihow.com": "wikiHow",
     "wikimedia.org": "Wikimedia",
     "wikinews.org": "Wikinews",
     "wikipedia.org": "Wikipedia",
@@ -130,6 +170,7 @@ KNOWN_SITES: dict[str, str] = {
     "yahoo.com": "Yahoo",
     "yelp.com": "Yelp",
     "youtu.be": "YouTube",
+    "youtube-nocookie.com": "YouTube",
     "youtube.com": "YouTube",
 }
 """Names of big sites, for the site and its subdomains (the most specific
@@ -168,6 +209,23 @@ def valid_name(name: str) -> str:
     return name
 
 
+def domain_name(host: str) -> str:
+    """The name of a site that is not known: the label of its domain (without
+    subdomains and top level domain), capitalized.  IP addresses and hosts
+    without a domain are returned as they are."""
+    labels = host.split(".")
+    if len(labels) < 2 or ":" in host or labels[-1].isdigit():
+        return host
+    label = labels[-2]
+    if len(labels) > 2 and len(labels[-1]) == 2 and label in SECOND_LEVEL_DOMAINS:
+        label = labels[-3]
+    try:
+        label = label.encode("ascii").decode("idna")
+    except UnicodeError:
+        pass
+    return label.capitalize()
+
+
 def known_name(host: str) -> str:
     """The name of the site from :py:obj:`KNOWN_SITES`, if any."""
     labels = host.split(".")
@@ -198,4 +256,4 @@ def site_name(parsed_url: "ParseResult") -> str:
     if name := known_name(host):
         return name
     cached: tuple[str, int] | None = _cache().get(host)
-    return cached[0] if cached else host
+    return cached[0] if cached else domain_name(host)

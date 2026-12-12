@@ -38,11 +38,19 @@ class TestSiteNames(SearxTestCase):
         self.assertEqual(self.name("https://en.wikipedia.org/wiki/Fox"), "Wikipedia")
         self.assertEqual(self.name("https://developer.mozilla.org/en-US/"), "MDN Web Docs")
         self.assertEqual(self.name("https://www.mozilla.org/"), "Mozilla")
-        self.assertEqual(self.name("https://notwikipedia.org/"), "notwikipedia.org")
+        self.assertEqual(self.name("https://www.deviantart.com/tag/fox"), "DeviantArt")
+        self.assertEqual(self.name("https://notwikipedia.org/"), "Notwikipedia")
 
-    def test_host_without_www(self):
-        self.assertEqual(self.name("https://www.example.org/path"), "example.org")
-        self.assertEqual(self.name("https://blog.example.org/"), "blog.example.org")
+    def test_domain_name(self):
+        self.assertEqual(self.name("https://www.example.org/path"), "Example")
+        self.assertEqual(self.name("https://blog.example.org/"), "Example")
+        self.assertEqual(self.name("https://www.mlcjapanese.co.jp/"), "Mlcjapanese")
+        self.assertEqual(self.name("https://wildlifeonline.me.uk/"), "Wildlifeonline")
+        self.assertEqual(self.name("https://x.co/"), "X")
+        self.assertEqual(self.name("https://xn--bcher-kva.example/"), "Bücher")
+        self.assertEqual(self.name("http://192.168.1.10:8080/"), "192.168.1.10")
+        self.assertEqual(self.name("http://[::1]:8080/"), "::1")
+        self.assertEqual(self.name("http://localhost:8888/"), "localhost")
 
     def test_remembered_names(self):
         url = "https://www.japanconsultingoffice.com/japanese/"
@@ -58,7 +66,7 @@ class TestSiteNames(SearxTestCase):
 
     def test_unusable_names(self):
         site_names.remember("https://matcha-jp.com/en/1", "MATCHA - Your Essential Guide", site_names.FROM_PAGE)
-        self.assertEqual(self.name("https://matcha-jp.com/en/1"), "matcha-jp.com")
+        self.assertEqual(self.name("https://matcha-jp.com/en/1"), "Matcha-jp")
         # the built-in list wins
         site_names.remember("https://www.reddit.com/r/x", "reddit dot com", site_names.FROM_SEARCH_ENGINE)
         self.assertEqual(self.name("https://www.reddit.com/r/x"), "Reddit")
