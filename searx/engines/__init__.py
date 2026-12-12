@@ -52,6 +52,7 @@ ENGINE_DEFAULT_ARGS: dict[str, t.Any] = {
     "send_accept_language_header": True,
     "browser_solver": "",
     "browser_solver_wait": 0,
+    "browser_solver_session": True,
     "tokens": [],
     "weight": 1.0,
 }

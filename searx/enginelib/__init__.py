@@ -355,6 +355,11 @@ class Engine(abc.ABC):  # pylint: disable=too-few-public-methods
     """Seconds the browser waits after loading the page (challenges that reload
     the page), see :py:obj:`searx.browser_solver`."""
 
+    browser_solver_session: bool = True
+    """In the ``render`` mode the browser of the engine stays open between the
+    searches; ``False`` starts a new browser for each page, see
+    :py:obj:`searx.browser_solver`."""
+
     tokens: list[str] = []
     """A list of secret tokens to make this engine *private*, more details see
     :ref:`private engines`."""

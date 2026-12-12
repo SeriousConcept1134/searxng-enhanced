@@ -5,7 +5,9 @@ import io
 import json
 import os
 import tempfile
+import time
 import typing as t
+import urllib.error
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -154,6 +156,180 @@ class TestRender(SearxTestCase):
         ):
             with self.assertRaises(SearxEngineCaptchaException):
                 browser_solver.render(self.engine, self.params)
+
+
+RESULT = "<h3>result</h3>"
+CHALLENGE = '<script id="anubis_challenge" type="application/json">{}</script>'
+
+
+@patch("searx.browser_solver.get_setting", _settings)
+class TestSession(SearxTestCase):
+    """The browser of an engine in the ``render`` mode stays open (a session
+    of the solver)."""
+
+    def setUp(self):
+        super().setUp()
+        for patcher in (
+            patch("searx.browser_solver._cache", return_value=FakeCache()),
+            patch("searx.network.get_network", return_value=FakeNetwork({"all://": ["http://vpn:8888"]})),
+            patch("urllib.request.urlopen", side_effect=self._solver),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        browser_solver._sessions.clear()
+        self.addCleanup(browser_solver._sessions.clear)
+
+        self.engine = SimpleNamespace(name="start page", browser_solver="render", browser_solver_wait=4)
+        self.session = "sxng-start-page"
+        # commands sent to the solver
+        self.calls: list[dict[str, t.Any]] = []
+        # pages the browser of the solver loads (request.get)
+        self.pages: list[str | Exception] = []
+        # sessions of the solver
+        self.solver_sessions: set[str] = set()
+
+    def _solver(self, req, timeout=None):  # pylint: disable=unused-argument
+        """A FlareSolverr API."""
+        body = json.loads(req.data)
+        self.calls.append(body)
+
+        def reply(**kwargs):
+            return io.BytesIO(json.dumps({"status": "ok", **kwargs}).encode())
+
+        if body["cmd"] == "sessions.destroy":
+            if body["session"] not in self.solver_sessions:
+                raise urllib.error.HTTPError(SOLVER, 500, "Internal Server Error", None, io.BytesIO(b"{}"))  # type: ignore
+            self.solver_sessions.remove(body["session"])
+            return reply(message="The session has been removed.")
+
+        if body["cmd"] == "sessions.create":
+            exists = body["session"] in self.solver_sessions
+            self.solver_sessions.add(body["session"])
+            return reply(message="Session already exists." if exists else "Session created successfully.")
+
+        page = self.pages.pop(0)
+        if isinstance(page, Exception):
+            raise page
+        solution = {
+            "url": body["url"],
+            "status": 200,
+            "cookies": [],
+            "userAgent": "Mozilla/5.0 Chrome",
+            "response": page,
+        }
+        return reply(message="Challenge not detected!", solution=solution)
+
+    def _render(self, *pages: str | Exception, engine=None) -> tuple[str, list[dict[str, t.Any]]]:
+        """Load a page, returns the text of the response and the commands sent
+        to the solver."""
+        self.pages = list(pages)
+        self.calls = []
+        params = _params({"method": "GET", "url": "https://example.org/search?q=x", "headers": {}, "cookies": {}})
+        resp = browser_solver.render(engine or self.engine, params)
+        self.assertEqual(self.pages, [])
+        return resp.text, self.calls
+
+    def _waits(self, calls) -> list[int]:
+        """The seconds the browser waited in each of the page loads."""
+        return [c.get("waitInSeconds", 0) for c in calls if c["cmd"] == "request.get"]
+
+    def test_first_visit(self):
+        text, calls = self._render(RESULT)
+        self.assertEqual(text, RESULT)
+        self.assertEqual([c["cmd"] for c in calls], ["sessions.destroy", "sessions.create", "request.get"])
+        # the proxy of a session is set when the session is created
+        self.assertEqual(
+            calls[1], {"cmd": "sessions.create", "session": self.session, "proxy": {"url": "http://vpn:8888"}}
+        )
+        self.assertEqual(calls[2]["session"], self.session)
+        self.assertNotIn("proxy", calls[2])
+        # a new browser has to pass the challenge
+        self.assertEqual(self._waits(calls), [4])
+
+    def test_next_visits_do_not_wait(self):
+        self._render(RESULT)
+        for _ in range(2):
+            text, calls = self._render(RESULT)
+            self.assertEqual(text, RESULT)
+            # the session is always created before it is used, a session that
+            # does not exist would be created without a proxy by the solver
+            self.assertEqual([c["cmd"] for c in calls], ["sessions.create", "request.get"])
+            self.assertEqual(self._waits(calls), [0])
+
+    def test_challenge_is_shown_again(self):
+        self._render(RESULT)
+        text, calls = self._render(CHALLENGE, RESULT)
+        self.assertEqual(text, RESULT)
+        self.assertEqual(self._waits(calls), [0, browser_solver.SESSION_CHALLENGE_WAIT])
+
+        # the short wait was not enough
+        text, calls = self._render(CHALLENGE, CHALLENGE, RESULT)
+        self.assertEqual(text, RESULT)
+        self.assertEqual(self._waits(calls), [0, browser_solver.SESSION_CHALLENGE_WAIT, 4])
+
+        # the challenge is not passed
+        text, calls = self._render(CHALLENGE, CHALLENGE, CHALLENGE)
+        self.assertEqual(text, CHALLENGE)
+        self.assertEqual(self._waits(calls), [0, browser_solver.SESSION_CHALLENGE_WAIT, 4])
+
+    def test_solver_was_restarted(self):
+        self._render(RESULT)
+        self.solver_sessions.clear()
+        _, calls = self._render(RESULT)
+        self.assertEqual([c["cmd"] for c in calls], ["sessions.create", "request.get"])
+        self.assertEqual(calls[0]["proxy"], {"url": "http://vpn:8888"})
+        self.assertEqual(self._waits(calls), [4])
+
+    def test_new_process(self):
+        # the session of a former process: its age and its proxy are unknown
+        self.solver_sessions.add(self.session)
+        _, calls = self._render(RESULT)
+        self.assertEqual([c["cmd"] for c in calls], ["sessions.destroy", "sessions.create", "request.get"])
+        self.assertEqual(self._waits(calls), [4])
+
+    def test_session_max_age(self):
+        self._render(RESULT)
+        browser_solver._sessions[self.session] = time.time() - browser_solver.SESSION_MAX_AGE - 1
+        _, calls = self._render(RESULT)
+        self.assertEqual([c["cmd"] for c in calls], ["sessions.destroy", "sessions.create", "request.get"])
+        self.assertEqual(self._waits(calls), [4])
+        _, calls = self._render(RESULT)
+        self.assertEqual(self._waits(calls), [0])
+
+    def test_session_fails(self):
+        self._render(RESULT)
+        error = urllib.error.HTTPError(SOLVER, 500, "Internal Server Error", None, io.BytesIO(b"{}"))  # type: ignore
+        text, calls = self._render(error, RESULT)
+        # the page is loaded by a new browser, the session is closed
+        self.assertEqual(text, RESULT)
+        self.assertEqual(
+            [c["cmd"] for c in calls], ["sessions.create", "request.get", "sessions.destroy", "request.get"]
+        )
+        self.assertNotIn("session", calls[3])
+        self.assertEqual(calls[3]["proxy"], {"url": "http://vpn:8888"})
+        self.assertEqual(calls[3]["waitInSeconds"], 4)
+        self.assertEqual(self.solver_sessions, set())
+
+        # the next visit opens a new session
+        _, calls = self._render(RESULT)
+        self.assertEqual([c["cmd"] for c in calls], ["sessions.destroy", "sessions.create", "request.get"])
+
+    def test_without_session(self):
+        engines = (
+            SimpleNamespace(name="e", browser_solver="render", browser_solver_wait=4, browser_solver_session=False),
+            SimpleNamespace(name="e", browser_solver="clearance", browser_solver_wait=4),
+        )
+        for engine in engines:
+            text, calls = self._render(RESULT, engine=engine)
+            self.assertEqual(text, RESULT)
+            self.assertEqual([c["cmd"] for c in calls], ["request.get"])
+            self.assertNotIn("session", calls[0])
+            self.assertEqual(calls[0]["proxy"], {"url": "http://vpn:8888"})
+            self.assertEqual(calls[0]["waitInSeconds"], 4)
+
+    def test_session_id(self):
+        self.assertEqual(browser_solver._session_id("startpage"), "sxng-startpage")
+        self.assertEqual(browser_solver._session_id("Start Page (news)"), "sxng-start-page-news")
 
 
 class TestCache(SearxTestCase):
