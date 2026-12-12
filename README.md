@@ -35,12 +35,11 @@ and targeted bug fixes — without compromising the core privacy guarantees.
 ## What's New
 
 <details>
-<summary>🌓 <b>1. Dynamic Dark/Light theme toggle</b></summary>
+<summary>🎨 <b>1. Theme styles</b></summary>
 
-- Ability to switch between light/dark theme styles on demand from any location
-- Changes are applied dynamically without requiring a page reload
-- Intelligent switching: automatically detects whether you prefer Dark or Black (OLED) mode and alternates between that and light, rather than always falling back to a generic dark theme.
-><video src="https://github.com/user-attachments/assets/fca6b5e4-edcd-471f-a02d-87a68987fafc" controls></video>
+- <b>\[feat\] 20 theme styles:</b> Besides Auto, Light, Dark and Black (OLED), the theme comes with the 16 color schemes of the [PrivAU](https://github.com/privau/searxng) build of SearXNG: Catppuccin (Latte, Frappé, Macchiato and Mocha), Dracula, Gruvbox, Gruvbox Material, Everforest, Evergarden, Nord, Matcha, Night, Moa, Kagi, Brave and PaulGO.
+- <b>\[feat\] Style menu:</b> A menu at the top of every page lists all theme styles. Clicking a style applies it instantly without reloading the page, and the choice is remembered (it is the same "Theme style" setting as in the preferences). The menu stays open after a click, so you can click through the styles to compare them.
+- <b>\[ui\] Dark styles:</b> Every dark style gets light dropdown arrows and dark code highlighting, and colors a style doesn't define fall back to the Dark style instead of the Light one.
 </details>
 
 <details>
@@ -87,7 +86,7 @@ and targeted bug fixes — without compromising the core privacy guarantees.
 - <b>\[fix\] Filters redirection:</b> Fixed a bug where changing an option in the search filters (e.g. Safe Search, Language etc.) would always reload back into the "General" category. The current search category is now preserved after the page reloads.
 - <b>\[fix\] Keywords highlighting:</b> Fixed a bug where no additional CSS was applied to keywords, preventing proper highlighting. It now works as intended across all search categories.
 - <b>\[feat\] Dynamic highlighting switch:</b> Turns highlighting into a feature that can be toggled on/off dynamically from any search category (also available in the preferences).
-- <b>\[fix\] Invisible dropdown arrows:</b> Light colors are now correctly used for dropdown menu icons (which were previously invisible) when using the "Black" theme style.
+- <b>\[fix\] Invisible dropdown arrows:</b> Light colors are now correctly used for dropdown menu icons (which were previously invisible) when using the "Black" theme style or any other dark style.
 </details>
 
 <details>
