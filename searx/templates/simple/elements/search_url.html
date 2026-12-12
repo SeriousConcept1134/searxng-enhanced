@@ -1,5 +1,5 @@
 <div id="search_url" role="complementary" aria-labelledby="search_url-title">
-  <details class="sidebar-collapsible" data-sidebar="search_url"{% if sidebar_open('search_url') %} open{% endif %}>
+  <details class="sidebar-collapsible"{{ sidebar_attributes('search_url') }}>
     <summary class="title" id="search_url-title">{{ _('Search URL') }}</summary>
     <button id="copy_url" type="button" class="button" data-copied-text="{{ _('Copied') }}">{{ _('Copy') }}</button>
     <div class="selectable_url">

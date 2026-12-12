@@ -127,24 +127,31 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
         )
 
     def test_search_html_sidebar_default(self):
-        result = self.client.post('/search', data={'q': 'test'})
+        # the bang of the dummy engine selects its category "general"
+        result = self.client.post('/search', data={'q': '!gd test'})
 
-        self.assertIn(b'data-sidebar="response_time">', result.data)
-        self.assertIn(b'data-sidebar="apis">', result.data)
+        self.assertIn(b'data-sidebar="general:response_time">', result.data)
+        self.assertIn(b'data-sidebar="general:apis">', result.data)
 
     def test_search_html_sidebar_remembered(self):
-        self.client.set_cookie('sidebar_open', 'suggestions.response_time')
-        self.client.set_cookie('sidebar_closed', 'apis')
-        result = self.client.post('/search', data={'q': 'test'})
+        self.client.set_cookie('sidebar_open', 'general%3Asuggestions.general%3Aresponse_time')
+        self.client.set_cookie('sidebar_closed', 'general%3Aapis')
+        result = self.client.post('/search', data={'q': '!gd test'})
 
-        self.assertIn(b'data-sidebar="response_time" open>', result.data)
-        self.assertIn(b'data-sidebar="apis">', result.data)
+        self.assertIn(b'data-sidebar="general:response_time" open>', result.data)
+        self.assertIn(b'data-sidebar="general:apis">', result.data)
+
+    def test_search_html_sidebar_other_category(self):
+        self.client.set_cookie('sidebar_open', 'images%3Aresponse_time')
+        result = self.client.post('/search', data={'q': '!gd test'})
+
+        self.assertIn(b'data-sidebar="general:response_time">', result.data)
 
     def test_search_html_sidebar_unknown_key(self):
-        self.client.set_cookie('sidebar_open', 'response')
-        result = self.client.post('/search', data={'q': 'test'})
+        self.client.set_cookie('sidebar_open', 'general%3Aresponse')
+        result = self.client.post('/search', data={'q': '!gd test'})
 
-        self.assertIn(b'data-sidebar="response_time">', result.data)
+        self.assertIn(b'data-sidebar="general:response_time">', result.data)
 
     def test_search_html_engine_filter(self):
         result = self.client.post('/search', data={'q': 'test'})
@@ -177,13 +184,22 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
         with searx.webapp.app.test_request_context():
             self.assertEqual(searx.webapp.engine_filter_hidden(), set())
 
-    def test_sidebar_open(self):
-        cookies = 'sidebar_open=suggestions.apis; sidebar_closed=infoboxes'
+    def test_sidebar_attributes(self):
+        cookies = 'sidebar_open=images%3Asuggestions.images%3Aapis; sidebar_closed=images%3Ainfoboxes'
+        template = searx.webapp.app.jinja_env.from_string('{{ sidebar_attributes(key, default) }}')
+
+        def attributes(key: str, default: bool = False, categories: tuple[str, ...] = ('images',)) -> str:
+            return template.render(key=key, default=default, selected_categories=categories)
+
         with searx.webapp.app.test_request_context(headers={'Cookie': cookies}):
-            self.assertTrue(searx.webapp.sidebar_open('apis'))
-            self.assertFalse(searx.webapp.sidebar_open('infoboxes', True))
-            self.assertTrue(searx.webapp.sidebar_open('engine_messages', True))
-            self.assertFalse(searx.webapp.sidebar_open('response_time'))
+            self.assertEqual(attributes('apis'), ' data-sidebar="images:apis" open')
+            self.assertEqual(attributes('infoboxes', True), ' data-sidebar="images:infoboxes"')
+            self.assertEqual(attributes('engine_messages', True), ' data-sidebar="images:engine_messages" open')
+            self.assertEqual(attributes('response_time'), ' data-sidebar="images:response_time"')
+            self.assertEqual(attributes('apis', categories=('general',)), ' data-sidebar="general:apis"')
+            self.assertEqual(
+                attributes('apis', categories=('general', 'images')), ' data-sidebar="general+images:apis"'
+            )
 
     def test_index_json(self):
         result = self.client.post('/', data={'q': 'test', 'format': 'json'})

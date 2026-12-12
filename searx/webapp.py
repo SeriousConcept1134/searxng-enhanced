@@ -47,6 +47,9 @@ from flask_babel import (
     Babel,
     gettext,
 )
+from jinja2 import pass_context
+from jinja2.runtime import Context
+from markupsafe import Markup
 
 import searx
 from searx.extended_types import sxng_request
@@ -159,15 +162,19 @@ app.add_template_global(site_names.site_name)
 
 
 @app.template_global()
-def sidebar_open(key: str, default: bool = False) -> bool:
-    """Open state of the collapsible box ``key`` in the sidebar of the results
-    page.  The client remembers the state the user has chosen in the cookies
-    ``sidebar_open`` and ``sidebar_closed`` (keys separated by dots)."""
-    if key in sxng_request.cookies.get('sidebar_open', '').split('.'):
-        return True
-    if key in sxng_request.cookies.get('sidebar_closed', '').split('.'):
-        return False
-    return default
+@pass_context
+def sidebar_attributes(context: Context, key: str, default: bool = False) -> Markup:
+    """Attributes ``data-sidebar`` and ``open`` of the collapsible box ``key`` in
+    the sidebar of the results page.  The open state is remembered per search
+    category, the key of the box is prefixed with the selected categories (e.g.
+    ``images:response_time``).  The client stores the keys of the boxes the
+    user has opened or closed in the cookies ``sidebar_open`` and
+    ``sidebar_closed`` (keys separated by dots, URI encoded)."""
+    key = '+'.join(context.get('selected_categories', [])) + ':' + key
+    opened = unquote(sxng_request.cookies.get('sidebar_open', '')).split('.')
+    closed = unquote(sxng_request.cookies.get('sidebar_closed', '')).split('.')
+    is_open = key in opened or (default and key not in closed)
+    return Markup(' data-sidebar="{}"{}').format(key, ' open' if is_open else '')
 
 
 @app.template_global()

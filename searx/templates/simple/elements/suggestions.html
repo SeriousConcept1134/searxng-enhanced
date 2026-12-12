@@ -1,5 +1,5 @@
 <div id="suggestions" role="complementary" aria-labelledby="suggestions-title">
-  <details class="sidebar-collapsible" data-sidebar="suggestions"{% if sidebar_open('suggestions') %} open{% endif %}>
+  <details class="sidebar-collapsible"{{ sidebar_attributes('suggestions') }}>
     <summary class="title" id="suggestions-title">{{ _('Suggestions') }}</summary>
     <ul class="wrapper">
       {%- for suggestion in suggestions -%}
