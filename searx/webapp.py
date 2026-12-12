@@ -61,6 +61,7 @@ from searx import (
 
 from searx import infopage
 from searx import site_names
+from searx import simple_styles
 from searx import limiter
 from searx.botdetection import link_token, ProxyFix
 
@@ -159,6 +160,12 @@ app.secret_key = settings['server']['secret_key']
 
 
 app.add_template_global(site_names.site_name)
+
+
+@app.template_global()
+def simple_style_label(name: str) -> str:
+    """Name of the style ``name`` of the simple theme in the UI."""
+    return simple_styles.STYLES[name].label or gettext(name).capitalize()
 
 
 @app.template_global()
@@ -491,6 +498,7 @@ def render(template_name: str, **kwargs):
     kwargs['enable_metrics'] = get_setting('general.enable_metrics')
     kwargs['get_setting'] = get_setting
     kwargs['get_pretty_url'] = get_pretty_url
+    kwargs['simple_styles'] = simple_styles.STYLES
 
     # values from settings: donation_url
     donation_url = get_setting('general.donation_url')
@@ -1298,7 +1306,9 @@ def opensearch():
 def manifest():
     theme = sxng_request.preferences.get_value('simple_style')
     if theme not in ("light", "dark", "black"):
-        theme = "light"
+        # the other styles use the colors of the light or the dark style
+        dark = theme in simple_styles.STYLES and simple_styles.STYLES[theme].dark
+        theme = "dark" if dark else "light"
 
     theme_color = get_setting(f'brand.pwa_colors.theme_color_{theme}')
     background_color = get_setting(f'brand.pwa_colors.background_color_{theme}')

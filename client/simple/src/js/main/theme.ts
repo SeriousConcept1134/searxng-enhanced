@@ -1,71 +1,59 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * Light / dark theme toggle in the top navigation.
+ * Menu of the theme styles in the top navigation (``#theme_menu``).  A click on
+ * a style applies it to the page without a reload and remembers it in the
+ * cookie ``simple_style``, the preference the server renders the next pages
+ * with.  A dark style (``data-dark``) gets the class ``dark-style``, see
+ * ``searx/simple_styles.py``.
  *
- * Switches between the light style and the user's preferred dark style
- * (``dark`` or ``black``) without reloading the page.  The selection is
- * persisted in the ``simple_style`` cookie (the preference used by the
- * server) and the preferred dark style in ``preferred_dark_style``.
+ * The menu stays open after a click, to compare the styles; the browser closes
+ * the popover on a click outside of it, on a click on its button and on Escape.
  */
 
 import { listen } from "../toolkit.ts";
-import { getCookie, setCookie } from "../util/cookie.ts";
-
-type Style = "auto" | "light" | "dark" | "black";
-type DarkStyle = "dark" | "black";
-
-const STYLES: Style[] = ["auto", "light", "dark", "black"];
+import { setCookie } from "../util/cookie.ts";
+import { placePopover } from "../util/placePopover.ts";
 
 const html = document.documentElement;
-const toggle = document.getElementById("theme-toggle");
+const button = document.querySelector<HTMLButtonElement>("#theme_menu .theme-menu-button");
+const menu = document.getElementById("theme_menu_list");
 
-const isDarkStyle = (style: string | undefined): style is DarkStyle => style === "dark" || style === "black";
+const applyStyle = (item: HTMLButtonElement): void => {
+  const { style } = item.dataset;
+  if (!(style && menu)) return;
 
-const currentStyle = (): Style => STYLES.find((style) => html.classList.contains(`theme-${style}`)) ?? "auto";
-
-const effectiveIsDark = (style: Style): boolean =>
-  style === "auto" ? window.matchMedia("(prefers-color-scheme: dark)").matches : isDarkStyle(style);
-
-const preferredDarkStyle = (style: Style): DarkStyle => {
-  if (isDarkStyle(style)) return style;
-  const cookie = getCookie("preferred_dark_style");
-  return isDarkStyle(cookie) ? cookie : "dark";
-};
-
-const updateToggle = (element: HTMLElement, isDark: boolean, preferredDark: DarkStyle): void => {
-  element.classList.toggle("is-dark", isDark);
-  const label = element.querySelector("span");
-  if (label) {
-    // the label names the style a click switches to
-    let key = "textLight";
-    if (!isDark) {
-      key = preferredDark === "black" ? "textBlack" : "textDark";
+  for (const name of Array.from(html.classList)) {
+    if (name.startsWith("theme-")) {
+      html.classList.remove(name);
     }
-    label.textContent = element.dataset[key] ?? "";
   }
+  html.classList.add(`theme-${style}`);
+  html.classList.toggle("dark-style", "dark" in item.dataset);
+
+  for (const other of menu.querySelectorAll<HTMLButtonElement>("button[data-style]")) {
+    other.setAttribute("aria-pressed", String(other === item));
+  }
+  const label = button?.querySelector("span");
+  if (label) {
+    label.textContent = item.textContent;
+  }
+  setCookie("simple_style", style);
 };
 
-if (toggle) {
-  // With the "auto" style the server can't know the browser's color scheme,
-  // so sync the toggle with the scheme that is actually displayed.
-  const style = currentStyle();
-  updateToggle(toggle, effectiveIsDark(style), preferredDarkStyle(style));
+if (button && menu) {
+  listen("click", "#theme_menu_list button[data-style]", function (this: HTMLButtonElement) {
+    applyStyle(this);
+  });
 
-  listen("click", toggle, (event: MouseEvent) => {
-    event.preventDefault();
-
-    const style = currentStyle();
-    const preferredDark = preferredDarkStyle(style);
-    const newStyle: Style = effectiveIsDark(style) ? "light" : preferredDark;
-
-    for (const name of STYLES) {
-      html.classList.remove(`theme-${name}`);
+  menu.addEventListener("beforetoggle", (event: Event) => {
+    if ((event as ToggleEvent).newState === "open") {
+      placePopover(menu, button);
     }
-    html.classList.add(`theme-${newStyle}`);
-
-    updateToggle(toggle, isDarkStyle(newStyle), preferredDark);
-    setCookie("simple_style", newStyle);
-    setCookie("preferred_dark_style", preferredDark);
+  });
+  window.addEventListener("resize", () => {
+    if (menu.matches(":popover-open")) {
+      placePopover(menu, button);
+    }
   });
 }

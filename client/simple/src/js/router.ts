@@ -7,7 +7,7 @@ ready(() => {
   document.documentElement.classList.remove("no-js");
   document.documentElement.classList.add("js");
 
-  if (document.getElementById("theme-toggle")) {
+  if (document.getElementById("theme_menu")) {
     void import("./main/theme.ts");
   }
 

@@ -20,6 +20,7 @@
 
 import { listen } from "../toolkit.ts";
 import { getCookie, setCookie } from "../util/cookie.ts";
+import { placePopover } from "../util/placePopover.ts";
 
 const HIDDEN_COOKIE = "engine_filter_hidden";
 
@@ -108,21 +109,6 @@ const applyFilter = (container: HTMLUListElement, resultsContainer: HTMLElement)
   }
 };
 
-// The menu opens below its button, towards the side with more room.
-const placeMenu = (popover: HTMLElement, anchor: HTMLElement): void => {
-  const rect = anchor.getBoundingClientRect();
-  const viewport = document.documentElement.clientWidth;
-  popover.style.top = `${rect.bottom + window.scrollY + 2}px`;
-  popover.style.minWidth = `${rect.width}px`;
-  if (rect.left + rect.width / 2 > viewport / 2) {
-    popover.style.left = "auto";
-    popover.style.right = `${viewport - rect.right - window.scrollX}px`;
-  } else {
-    popover.style.left = `${rect.left + window.scrollX}px`;
-    popover.style.right = "auto";
-  }
-};
-
 if (button && menu && list && urls) {
   listen("change", list, (event: Event) => {
     if (allBox && event.target === allBox) {
@@ -136,12 +122,12 @@ if (button && menu && list && urls) {
 
   menu.addEventListener("beforetoggle", (event: Event) => {
     if ((event as ToggleEvent).newState === "open") {
-      placeMenu(menu, button);
+      placePopover(menu, button);
     }
   });
   window.addEventListener("resize", () => {
     if (menu.matches(":popover-open")) {
-      placeMenu(menu, button);
+      placePopover(menu, button);
     }
   });
   // the button moves when the filter bar is scrolled

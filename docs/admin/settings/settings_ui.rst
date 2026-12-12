@@ -49,7 +49,11 @@
   Name of the theme you want to use by default on your SearXNG instance.
 
 ``theme_args.simple_style``:
-  Style of simple theme: ``auto``, ``light``, ``dark``, ``black``
+  Style of simple theme: ``auto``, ``light``, ``dark``, ``black`` or one of the
+  other styles in :origin:`searx/simple_styles.py`: ``latte``, ``paulgo``,
+  ``frappe``, ``macchiato``, ``mocha``, ``kagi``, ``brave``, ``moa``, ``night``,
+  ``dracula``, ``gruvbox``, ``gruvboxmat``, ``everforest``, ``nord``, ``matcha``,
+  ``evergarden``.  Users choose the style in the menu at the top of the page.
 
 ``results_on_new_tab``:
   Open result links in a new tab by default.

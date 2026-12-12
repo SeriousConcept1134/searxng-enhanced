@@ -272,6 +272,45 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
         result = self.client.post('/preferences', data={'safesearch': '9'}, headers=headers)
         self.assertEqual(result.status_code, 400)
 
+    def test_style_menu(self):
+        result = self.client.get('/')
+
+        self.assertIn(b'<html class="no-js theme-auto center-alignment-no"', result.data)
+        self.assertIn(b'<span>Auto</span>', result.data)
+        self.assertIn(b'data-style="auto" aria-pressed="true">Auto</button>', result.data)
+        self.assertIn(b'data-style="latte" aria-pressed="false">Catppuccin Latte</button>', result.data)
+        self.assertIn(b'data-style="mocha" data-dark aria-pressed="false">Catppuccin Mocha</button>', result.data)
+
+    def test_style_menu_dark_style(self):
+        self.client.set_cookie('simple_style', 'mocha')
+        result = self.client.get('/')
+
+        self.assertIn(b'<html class="no-js theme-mocha dark-style center-alignment-no"', result.data)
+        self.assertIn(b'<span>Catppuccin Mocha</span>', result.data)
+        self.assertIn(b'data-style="mocha" data-dark aria-pressed="true">', result.data)
+        self.assertIn(b'data-style="auto" aria-pressed="false">', result.data)
+
+    def test_style_menu_light_style(self):
+        self.client.set_cookie('simple_style', 'latte')
+        result = self.client.get('/')
+
+        self.assertIn(b'<html class="no-js theme-latte center-alignment-no"', result.data)
+
+    def test_preferences_styles(self):
+        result = self.client.get('/preferences')
+
+        self.assertNotIn(b'id="theme_menu"', result.data)
+        self.assertIn(b'<option value="dark">Dark</option>', result.data)
+        self.assertIn(b'<option value="gruvboxmat">Gruvbox Material</option>', result.data)
+
+    def test_manifest_style_colors(self):
+        for style, colors in (('auto', 'light'), ('latte', 'light'), ('black', 'black'), ('mocha', 'dark')):
+            self.client.set_cookie('simple_style', style)
+            manifest = json.loads(self.client.get('/manifest.json').data)
+
+            background = searx.webapp.get_setting(f'brand.pwa_colors.background_color_{colors}')
+            self.assertEqual(manifest['background_color'], background, style)
+
     def test_browser_locale(self):
         result = self.client.get('/preferences', headers={'Accept-Language': 'zh-tw;q=0.8'})
         self.assertEqual(result.status_code, 200)

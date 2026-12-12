@@ -15,6 +15,7 @@ import msgspec
 
 from typing_extensions import override
 from .brand import SettingsBrand
+from .simple_styles import STYLES as SIMPLE_STYLES
 from .sxng_locales import sxng_locales
 from ._settings import SettingsPref
 
@@ -23,7 +24,7 @@ searx_dir = abspath(dirname(__file__))
 logger = logging.getLogger('searx')
 OUTPUT_FORMATS = ['html', 'csv', 'json', 'rss']
 SXNG_LOCALE_TAGS = ['all', 'auto'] + list(l[0] for l in sxng_locales)
-SIMPLE_STYLE = ('auto', 'light', 'dark', 'black')
+SIMPLE_STYLE = tuple(SIMPLE_STYLES)
 CATEGORIES_AS_TABS: dict[str, dict[str, t.Any]] = {
     'general': {},
     'images': {},

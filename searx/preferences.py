@@ -22,6 +22,7 @@ from searx.enginelib import Engine
 from searx.engines import DEFAULT_CATEGORY
 from searx.extended_types import SXNG_Request
 from searx.locales import LOCALE_NAMES
+from searx.simple_styles import STYLES as SIMPLE_STYLES
 from searx.webutils import VALID_LANGUAGE_CODE
 
 from ._settings import SettingsPref
@@ -509,7 +510,7 @@ class Preferences:
             'simple_style': EnumStringSetting(
                 get_setting("ui.theme_args.simple_style"),
                 locked="simple_style" in self.cfg.lock,
-                choices=["", "auto", "light", "dark", "black"],
+                choices=["", *SIMPLE_STYLES],
             ),
             'center_alignment': BooleanSetting(
                 get_setting("ui.center_alignment"),

@@ -4,6 +4,7 @@
 
 @import (inline) "../../node_modules/normalize.css/normalize.css";
 @import "definitions.less";
+@import "styles/all.less";
 @import "mixins.less";
 @import "toolkit.less";
 @import "autocomplete.less";
@@ -25,6 +26,9 @@
 
 // engine filter of the results (dropdown in the search filters)
 @import "engine_filter.less";
+
+// menu of the theme styles in the top navigation
+@import "theme_menu.less";
 
 // to center the results
 @import "style-center.less";
@@ -933,23 +937,6 @@ summary.title {
     svg {
       font-size: 1.2em;
       .ltr-margin-right(0.125em);
-    }
-  }
-
-  // theme toggle: show the moon in light mode and the sun in dark mode
-  #theme-toggle {
-    svg:last-of-type {
-      display: none;
-    }
-
-    &.is-dark {
-      svg:first-of-type {
-        display: none;
-      }
-
-      svg:last-of-type {
-        display: inline;
-      }
     }
   }
 

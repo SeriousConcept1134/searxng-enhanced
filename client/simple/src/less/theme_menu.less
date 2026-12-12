@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// menu of the theme styles in the top navigation (#links_on_top)
+
+.theme-menu-button {
+  display: flex;
+  align-items: center;
+  margin-left: 1em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-search-font);
+  font: inherit;
+  cursor: pointer;
+
+  svg {
+    font-size: 1.2em;
+    .ltr-margin-right(0.125em);
+  }
+}
+
+.theme-menu {
+  .popover-menu();
+  padding: 0.3rem 0;
+  list-style: none;
+
+  button {
+    position: relative;
+    width: 100%;
+    padding: 0.3rem 0.75rem;
+    .ltr-padding-left(1.75rem);
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--color-autocomplete-background-hover);
+    }
+
+    // the style that is applied
+    &[aria-pressed="true"] {
+      font-weight: bold;
+
+      &::before {
+        content: "✓";
+        position: absolute;
+        .ltr-left(0.6rem);
+      }
+    }
+  }
+}

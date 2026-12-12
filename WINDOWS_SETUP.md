@@ -413,7 +413,7 @@ docker compose up -d --force-recreate searxng
 '!et fox', '!pypi requests', '!bc portishead' | ForEach-Object { Test-Search $_ }   # all fast, with results
 ```
 
-Also open the instance in the browser: the theme (dark/light toggle, video
+Also open the instance in the browser: the theme (theme style menu, video
 grid, results-per-page selector) must look right after a hard refresh
 (Ctrl+F5).
 

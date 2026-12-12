@@ -270,15 +270,17 @@
   }
 }
 
-// Dark Theme by preferences
-:root.theme-dark {
+// Dark Theme by preferences: every dark style (class "dark-style", see
+// searx/simple_styles.py) starts from the colors of the dark theme
+:root.dark-style {
   .dark-themes();
 }
 
 :root.theme-black {
-  .dark-themes();
   .black-themes();
 }
+
+// the other styles by preferences: styles/all.less
 
 /// General Size
 // the width of the results like on Google's results page (652px, 1rem is

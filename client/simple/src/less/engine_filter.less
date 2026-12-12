@@ -43,29 +43,16 @@
   }
 }
 
-html.theme-dark .engine-filter-button,
-html.theme-black .engine-filter-button {
+html.dark-style .engine-filter-button {
   background-image: data-uri(
     "image/svg+xml;charset=UTF-8",
     @select-dark-svg-path
   );
 }
 
-// the menu is a popover (top layer), placed below the button by the script
 .engine-filter-menu {
-  position: absolute;
-  inset: auto;
-  margin: 0;
+  .popover-menu();
   padding: 0.5rem 0.75rem;
-  max-width: calc(100vw - 1rem);
-  max-height: 60vh;
-  overflow-y: auto;
-  border: 1px solid var(--color-sidebar-border);
-  background-color: var(--color-base-background);
-  color: var(--color-base-font);
-  font-size: 0.85rem;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
-  .rounded-corners-tiny;
 
   ul {
     list-style: none;

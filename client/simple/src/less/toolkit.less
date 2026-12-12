@@ -378,9 +378,7 @@ select {
   }
 
   @media (prefers-color-scheme: dark) {
-    html.theme-auto select,
-    html.theme-dark select,
-    html.theme-black select {
+    html.theme-auto select {
       background-image: data-uri(
         "image/svg+xml;charset=UTF-8",
         @select-dark-svg-path
@@ -388,8 +386,7 @@ select {
     }
   }
 
-  html.theme-dark select,
-  html.theme-black select {
+  html.dark-style select {
     background-image: data-uri(
       "image/svg+xml;charset=UTF-8",
       @select-dark-svg-path
