@@ -281,7 +281,9 @@
 }
 
 /// General Size
-@results-width: 45rem;
+// the width of the results like on Google's results page (652px, 1rem is
+// 14.4px) plus the padding and the left border of a result
+@results-width: (652rem / 14.4 + 2 * 1rem + 0.2rem);
 @results-sidebar-width: 25rem;
 @results-offset: 10rem;
 @results-tablet-offset: 0.5rem;

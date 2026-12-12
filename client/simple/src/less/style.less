@@ -436,6 +436,20 @@ article[data-vim-selected].category-social {
   }
 }
 
+// the thumbnail of a web result like on Google's results page: a square of
+// 92px (cropped, rounded corners), 20px next to the text and 8px below the top
+.result-default a.thumbnail_link {
+  .ltr-margin-left(20px);
+  margin-top: 8px;
+  width: 92px;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+
+  img.thumbnail {
+    object-fit: cover;
+  }
+}
+
 .result-packages {
   .attributes {
     display: table;
