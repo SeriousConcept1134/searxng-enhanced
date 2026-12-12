@@ -180,9 +180,14 @@ article[data-vim-selected].category-social {
   border-top-left-radius: 0.3rem;
 }
 
-// Font sizes of the results like on Google's results page: the title 22px
+// Font sizes of the results like on Google's results page: the site name 14px
+// (line height 20px) above the URL 12px (line height 18px), the title 22px
 // (line height 28px), the description 14px (line height 22px).  1rem is 14.4px
 // (90% of the browser's default of 16px), the link of the title is 1.1em.
+@result-site-font-size: (14rem / 14.4);
+@result-site-line-height: (20 / 14);
+@result-url-font-size: (12rem / 14.4);
+@result-url-line-height: (18 / 12);
 @result-title-font-size: (22rem / 14.4 / 1.1);
 @result-title-line-height: (28 / 22);
 @result-content-font-size: (14rem / 14.4);
@@ -284,15 +289,56 @@ article[data-vim-selected].category-social {
     }
   }
 
+  // like Google's results: the favicon in a circle next to the site name and
+  // the URL below it
   .url_header {
     display: flex;
-    gap: 0.5rem;
+    align-items: center;
+    gap: 12px;
+
+    .favicon {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--color-favicon-border-color);
+      border-radius: 50%;
+      background-color: var(--color-favicon-background-color);
+
+      img {
+        width: 18px;
+        height: 18px;
+        border: none;
+        border-radius: 0;
+        background: none;
+      }
+    }
+  }
+
+  .url_text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .site_name {
+    overflow: hidden;
+    font-size: @result-site-font-size;
+    line-height: @result-site-line-height;
+    color: var(--color-result-site-font);
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .url_wrapper {
     display: flex;
     align-items: center;
-    font-size: 1rem;
+    font-size: @result-url-font-size;
+    line-height: @result-url-line-height;
     color: var(--color-result-url-font);
     flex-flow: row nowrap;
     flex: 1;
