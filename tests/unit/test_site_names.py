@@ -40,6 +40,10 @@ class TestSiteNames(SearxTestCase):
         self.assertEqual(self.name("https://www.mozilla.org/"), "Mozilla")
         self.assertEqual(self.name("https://www.deviantart.com/tag/fox"), "DeviantArt")
         self.assertEqual(self.name("https://notwikipedia.org/"), "Notwikipedia")
+        # the entry of a second level domain names that site only
+        self.assertEqual(self.name("https://www.gov.uk/browse"), "GOV.UK")
+        self.assertEqual(self.name("https://www.legislation.gov.uk/"), "Legislation.gov.uk")
+        self.assertEqual(self.name("https://www.somecouncil.gov.uk/"), "Somecouncil")
 
     def test_domain_name(self):
         self.assertEqual(self.name("https://www.example.org/path"), "Example")

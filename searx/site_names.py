@@ -4,8 +4,8 @@ results page (e.g. *YouTube* instead of ``youtube.com``).
 
 The name of a site is taken from:
 
-1. the built-in list :py:obj:`KNOWN_SITES` of big sites (many of them declare
-   no name or an odd one),
+1. the built-in list :py:obj:`KNOWN_SITES` of well-known sites (many of them
+   declare no name or an odd one),
 2. the site names that engines deliver with their results, remembered per site
    (host without ``www.``): Brave's site names (:py:obj:`FROM_SEARCH_ENGINE`)
    are preferred to the ``og:site_name`` of the pages that Google CSE delivers
@@ -28,12 +28,14 @@ container it is lost when the container is recreated):
 
 from __future__ import annotations
 
+import json
 import threading
 import typing as t
 from urllib.parse import urlparse
 
 from searx import get_setting
 from searx.cache import ExpireCacheCfg, ExpireCacheSQLite
+from searx.data import data_dir
 
 if t.TYPE_CHECKING:
     from urllib.parse import ParseResult
@@ -70,111 +72,11 @@ the name of the site is the label before them."""
 EXPIRE = 60 * 60 * 24 * 30
 """Seconds a remembered site name is kept."""
 
-KNOWN_SITES: dict[str, str] = {
-    "adobe.com": "Adobe",
-    "aliexpress.com": "AliExpress",
-    "amazon.co.uk": "Amazon",
-    "amazon.com": "Amazon",
-    "amazon.de": "Amazon",
-    "apple.com": "Apple",
-    "archive.org": "Internet Archive",
-    "artstation.com": "ArtStation",
-    "askubuntu.com": "Ask Ubuntu",
-    "bandcamp.com": "Bandcamp",
-    "bbc.co.uk": "BBC",
-    "bbc.com": "BBC",
-    "behance.net": "Behance",
-    "bing.com": "Bing",
-    "booking.com": "Booking.com",
-    "britannica.com": "Britannica",
-    "canva.com": "Canva",
-    "cnn.com": "CNN",
-    "dailymotion.com": "Dailymotion",
-    "developer.mozilla.org": "MDN Web Docs",
-    "deviantart.com": "DeviantArt",
-    "dictionary.cambridge.org": "Cambridge Dictionary",
-    "discord.com": "Discord",
-    "docs.python.org": "Python documentation",
-    "dribbble.com": "Dribbble",
-    "dropbox.com": "Dropbox",
-    "duckduckgo.com": "DuckDuckGo",
-    "ebay.com": "eBay",
-    "etsy.com": "Etsy",
-    "facebook.com": "Facebook",
-    "fandom.com": "Fandom",
-    "flickr.com": "Flickr",
-    "geeksforgeeks.org": "GeeksforGeeks",
-    "gettyimages.com": "Getty Images",
-    "github.com": "GitHub",
-    "gitlab.com": "GitLab",
-    "goodreads.com": "Goodreads",
-    "google.com": "Google",
-    "imdb.com": "IMDb",
-    "imgur.com": "Imgur",
-    "instagram.com": "Instagram",
-    "linkedin.com": "LinkedIn",
-    "maps.google.com": "Google Maps",
-    "mediawiki.org": "MediaWiki",
-    "medium.com": "Medium",
-    "merriam-webster.com": "Merriam-Webster",
-    "microsoft.com": "Microsoft",
-    "mozilla.org": "Mozilla",
-    "nasa.gov": "NASA",
-    "nationalgeographic.com": "National Geographic",
-    "netflix.com": "Netflix",
-    "npmjs.com": "npm",
-    "nytimes.com": "The New York Times",
-    "openstreetmap.org": "OpenStreetMap",
-    "paypal.com": "PayPal",
-    "pexels.com": "Pexels",
-    "pinterest.com": "Pinterest",
-    "pixiv.net": "pixiv",
-    "play.google.com": "Google Play",
-    "pypi.org": "PyPI",
-    "python.org": "Python",
-    "quora.com": "Quora",
-    "reddit.com": "Reddit",
-    "serverfault.com": "Server Fault",
-    "shutterstock.com": "Shutterstock",
-    "soundcloud.com": "SoundCloud",
-    "spotify.com": "Spotify",
-    "stackexchange.com": "Stack Exchange",
-    "stackoverflow.com": "Stack Overflow",
-    "steampowered.com": "Steam",
-    "superuser.com": "Super User",
-    "telegram.org": "Telegram",
-    "theguardian.com": "The Guardian",
-    "threads.net": "Threads",
-    "tiktok.com": "TikTok",
-    "tripadvisor.com": "Tripadvisor",
-    "twitch.tv": "Twitch",
-    "twitter.com": "X",
-    "unsplash.com": "Unsplash",
-    "vimeo.com": "Vimeo",
-    "w3schools.com": "W3Schools",
-    "walmart.com": "Walmart",
-    "whatsapp.com": "WhatsApp",
-    "who.int": "World Health Organization",
-    "wikibooks.org": "Wikibooks",
-    "wikidata.org": "Wikidata",
-    "wikihow.com": "wikiHow",
-    "wikimedia.org": "Wikimedia",
-    "wikinews.org": "Wikinews",
-    "wikipedia.org": "Wikipedia",
-    "wikiquote.org": "Wikiquote",
-    "wikisource.org": "Wikisource",
-    "wikiversity.org": "Wikiversity",
-    "wikivoyage.org": "Wikivoyage",
-    "wiktionary.org": "Wiktionary",
-    "x.com": "X",
-    "yahoo.com": "Yahoo",
-    "yelp.com": "Yelp",
-    "youtu.be": "YouTube",
-    "youtube-nocookie.com": "YouTube",
-    "youtube.com": "YouTube",
-}
-"""Names of big sites, for the site and its subdomains (the most specific
-entry wins: ``developer.mozilla.org`` before ``mozilla.org``)."""
+KNOWN_SITES: dict[str, str] = json.loads((data_dir / "known_sites.json").read_text(encoding="utf-8"))
+"""Names of well-known sites (``searx/data/known_sites.json``), for the site and
+its subdomains: the most specific entry wins (``developer.mozilla.org`` before
+``mozilla.org``).  The entry of a second level domain like ``gov.uk`` names that
+site only, not the sites of its subdomains."""
 
 _CACHE: ExpireCacheSQLite | None = None
 _CACHE_LOCK = threading.Lock()
@@ -230,6 +132,9 @@ def known_name(host: str) -> str:
     """The name of the site from :py:obj:`KNOWN_SITES`, if any."""
     labels = host.split(".")
     for i in range(len(labels) - 1):
+        if i and len(labels) - i == 2 and len(labels[-1]) == 2 and labels[i] in SECOND_LEVEL_DOMAINS:
+            # ons.gov.uk is not the site gov.uk
+            continue
         name = KNOWN_SITES.get(".".join(labels[i:]))
         if name:
             return name
