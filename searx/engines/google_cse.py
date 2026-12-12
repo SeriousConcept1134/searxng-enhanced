@@ -6,6 +6,7 @@ import typing as t
 from json import loads
 from urllib.parse import urlencode
 
+from searx import site_names
 from searx.enginelib import EngineCache
 from searx.exceptions import SearxEngineAPIException, SearxEngineTooManyRequestsException
 from searx.network import get
@@ -163,6 +164,9 @@ def web_item(item: dict[str, str]) -> MainResult | None:
     url = item.get("unescapedUrl")
     if not url:
         return None
+    rich_snippet = t.cast(dict[str, dict[str, str]], item.get("richSnippet") or {})
+    if site := rich_snippet.get("metatags", {}).get("ogSiteName"):
+        site_names.remember(url, site, site_names.FROM_PAGE)
     return MainResult(
         url=url,
         title=item.get("titleNoFormatting", ""),

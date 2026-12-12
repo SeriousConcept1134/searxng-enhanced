@@ -57,6 +57,7 @@ from searx import (
 )
 
 from searx import infopage
+from searx import site_names
 from searx import limiter
 from searx.botdetection import link_token, ProxyFix
 
@@ -152,6 +153,9 @@ app.jinja_env.lstrip_blocks = True
 app.jinja_env.add_extension('jinja2.ext.loopcontrols')  # pylint: disable=no-member
 app.jinja_env.filters['group_engines_in_tab'] = group_engines_in_tab  # pylint: disable=no-member
 app.secret_key = settings['server']['secret_key']
+
+
+app.add_template_global(site_names.site_name)
 
 
 @app.template_global()

@@ -36,9 +36,8 @@
   {%- if favicon_resolver != "" %}
   <div class="favicon"><img loading="lazy" src="{{ favicon_url(result.parsed_url.netloc) }}"></div>
   {%- endif -%}
-  {%- set host = result.parsed_url.hostname or result.parsed_url.netloc %}
   <div class="url_text">
-  <span class="site_name">{{ host[4:] if host.startswith('www.') else host }}</span>
+  <span class="site_name">{{ site_name(result.parsed_url) }}</span>
   <div class="url_wrapper">
     {%- for part in get_pretty_url(result.parsed_url) -%}
     <span class="url_o{{loop.index}}"><span class="url_i{{loop.index}}">{{- part -}}</span></span>

@@ -125,7 +125,7 @@ from urllib.parse import urlencode
 
 from dateutil import parser
 
-from searx import locales, logger
+from searx import locales, logger, site_names
 from searx.enginelib.traits import EngineTraits
 from searx.exceptions import SearxEngineResponseException
 from searx.result_types import EngineResults, MainResult, Video
@@ -355,6 +355,12 @@ def response(resp: "SXNG_Response") -> EngineResults:
 
 def parse_search_result(result: dict[str, t.Any]) -> MainResult:
     thumbnail: dict[str, t.Any] = result.get("thumbnail", {})
+    profile: dict[str, t.Any] = result.get("profile") or {}
+    meta_url: dict[str, t.Any] = result.get("meta_url") or {}
+    hostname: str = meta_url.get("hostname", "")
+    if profile.get("name") and hostname:
+        # the URL of a result can be a redirect of Brave (/go/v1/..)
+        site_names.remember(f"https://{hostname}/", profile["name"], site_names.FROM_SEARCH_ENGINE)
     return MainResult(
         template="default.html",
         title=result.get("title", ""),

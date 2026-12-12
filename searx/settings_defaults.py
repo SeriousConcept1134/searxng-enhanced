@@ -247,6 +247,10 @@ SCHEMA: dict[str, t.Any] = {
             'simple_style': SettingsValue(SIMPLE_STYLE, 'auto'),
         },
         'center_alignment': SettingsValue(bool, False),
+        # names of the sites above the URL of the results (see searx.site_names)
+        'site_names': {
+            'db_url': SettingsValue((None, False, str), ''),
+        },
         'results_on_new_tab': SettingsValue(bool, False),
         'query_in_title': SettingsValue(bool, False),
         'cache_url': SettingsValue(str, 'https://web.archive.org/web/'),

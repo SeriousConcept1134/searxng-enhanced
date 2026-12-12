@@ -136,6 +136,13 @@ valkey:
   url: false
 
 ui:
+  # The names of the sites (shown above the URL of the results) that engines
+  # deliver are remembered in the SQLite database db_url (default: in the
+  # temporary directory), see searx/site_names.py
+  #
+  # site_names:
+  #   db_url: /var/cache/searxng/site_names.db
+  #
   # Custom static path - leave it blank if you didn't change
   static_path: ""
   # Custom templates path - leave it blank if you didn't change

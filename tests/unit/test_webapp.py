@@ -120,6 +120,7 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
             b'<span class="url_o1"><span class="url_i1">http://second.test.xyz</span></span>',
             result.data,
         )
+        self.assertIn(b'<span class="site_name">second.test.xyz</span>', result.data)
         self.assertIn(
             b'<p class="content">\n    second <span class="highlight">test</span> ',
             result.data,
