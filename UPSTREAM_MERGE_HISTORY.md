@@ -5,6 +5,23 @@ brought into the `dev` branch of this fork.
 
 ---
 
+## 2026-12-12: Merge of upstream master `24d2ed53d`
+
+Upstream had 4 new commits since `810901eb5`.  They were merged into `dev` with
+a merge commit (`git merge --no-ff upstream/master`): no conflicts, the fork
+does not change the files of these commits.  A merge keeps the commits of the
+fork (no force push, clones just pull); small upstream updates are merged this
+way as long as they merge cleanly.
+
+| Upstream commit | Notes |
+| :--- | :--- |
+| `24d2ed53d` [upd] web-client (simple): Bump @biomejs/biome (#7040) | Biome 2.6.10: the sources of the theme pass `npm run lint`, the built theme is unchanged. |
+| `782b59810` [upd] github-actions: Bump actions/setup-node from 7.1.0 to 7.2.0 (#7039) | Upstream CI only. |
+| `01a122555` [fix] engine - yandex: use documented base_url for the search endpoints | Tested through ProtonVPN (the production route of Yandex): results, no errors. |
+| `48ae2d32d` [fix] engine - yandex: follow the redirect to the country specific domain | See above. |
+
+---
+
 ## 2026-12: Re-implementation on upstream master `810901eb5`
 
 The fork was 9 months behind upstream (663 upstream commits) and upstream had
