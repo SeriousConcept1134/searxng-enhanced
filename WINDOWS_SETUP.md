@@ -18,8 +18,8 @@ What changed on Linux (the Windows setup most likely has none of it yet):
 - **`SEARXNG_CONTACT_URL`** environment variable.
 - **`settings.yml`**: browser solver; Google web/images/news/videos/scholar
   disabled (Google blocks scraping; "google cse" replaces them, enabled by
-  default); engine routing through WARP, ProtonVPN or direct; PyPI and
-  ecosyste.ms active; Startpage only by its bang `!sp`.
+  default); engine routing through WARP, ProtonVPN or direct; PyPI,
+  ecosyste.ms and Startpage active.
 
 ## Rules
 
@@ -342,11 +342,10 @@ engines:
     inactive: false
     contact_email: "132124125+SeriousConcept1134@users.noreply.github.com"
 
-  # works with the browser solver (~5 sec per search): not used in the normal
-  # searches, only by its bang !sp
+  # works with the browser solver (~2 sec per search, 4-6 sec when the browser
+  # has to pass Startpage's check again)
   - name: startpage
     inactive: false
-    disabled: true
 ```
 
 Other files in `searxng\` (`limiter.toml`, `favicons.toml`) stay as they are.
@@ -387,8 +386,8 @@ Expected on Linux:
 | `!et house` (Etymonline) | 0 results: the browser visit (up to 40 s through WARP) is longer than the engine timeout, it finishes in the background | ~8 results, < 1 s |
 | `!pypi flask` | same as Etymonline | ~20 results, < 1 s |
 | `!bc radiohead` (Bandcamp) | ~18 results, ~13 s | ~18 results, ~1 s |
-| `!sp solar energy` (Startpage) | ~10 results, ~5 s | ~10 results, ~5 s (always the browser) |
-| `climate change` | ~50–60 results, 1–5 s | same |
+| `!sp solar energy` (Startpage) | ~10 results, ~5 s (starts the browser) | ~10 results, ~2 s; 4–6 s when Startpage asks the browser to pass its check again |
+| `climate change` | ~55–65 results (10 from Startpage), 2–6 s | same |
 
 Wait a minute after the first round and run it again. Then check that the
 cookies survive a recreated container:
