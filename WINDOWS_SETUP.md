@@ -18,7 +18,8 @@ What changed on Linux (the Windows setup most likely has none of it yet):
 - **`SEARXNG_CONTACT_URL`** environment variable.
 - **`settings.yml`**: browser solver; Google web/images/news/videos/scholar
   disabled (Google blocks scraping; "google cse" replaces them, enabled by
-  default); engine routing through WARP, ProtonVPN or direct; PyPI,
+  default); Bing web switched off (Bing serves unrelated results or a CAPTCHA
+  to SearXNG; Bing images, news and videos stay); engine routing through WARP, ProtonVPN or direct; PyPI,
   ecosyste.ms and Startpage active.
 
 ## Rules
@@ -250,6 +251,12 @@ engines:
 
   - name: google scholar
     disabled: true
+
+  # Bing web serves unrelated results, an empty page or a CAPTCHA to SearXNG
+  # (also to browser sessions of the browser solver); bing images, news and
+  # videos work
+  - name: bing
+    inactive: true
 
   - name: yandex
     engine: yandex
