@@ -439,6 +439,14 @@ Remove the `*.bak` files only if the user asks.
   `/usr/local/searxng/searx/static/`; remove it (only the logo mount is OK).
 - **An engine stays empty after errors**: engines are suspended for up to 60 s
   after an error (`search.suspended_times`); wait and retry.
+- **The engines routed through WARP time out** (DuckDuckGo, Wikipedia, Google
+  CSE ..) while ProtonVPN works, and the `searxng-warp` log shows
+  `dns: lookup failed .. context deadline exceeded`: the WARP endpoint gets no
+  tunnel from this network. Pin another endpoint in `warp-proxy` and recreate
+  the container (`docker compose up -d --no-deps --force-recreate warp-proxy`).
+  Endpoints that worked on Windows (2026-12): `WARP_SERVER=188.114.97.1`, or
+  `WARP_SERVER=162.159.192.1` with `WARP_PORT=500`; `162.159.192.1` on the
+  default port 2408 did not.
 
 ## Future updates
 
