@@ -145,6 +145,37 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
 
         self.assertIn(b'data-sidebar="response_time">', result.data)
 
+    def test_search_html_engine_filter(self):
+        result = self.client.post('/search', data={'q': 'test'})
+
+        self.assertIn(b'<div id="engine_filter"', result.data)
+        for engine in (b'startpage', b'youtube'):
+            self.assertIn(b'data-engines="' + engine + b'"', result.data)
+            item = b'value="%s" checked><span class="engine-name">%s</span><span class="result-count">1</span>'
+            self.assertIn(item % (engine, engine), result.data)
+
+    def test_search_html_engine_filter_remembered(self):
+        self.client.set_cookie('engine_filter_hidden', 'youtube')
+        result = self.client.post('/search', data={'q': 'test'})
+
+        self.assertIn(b'data-engines="youtube" hidden>', result.data)
+        self.assertIn(b'data-engines="startpage">', result.data)
+        self.assertIn(b'value="youtube"><span class="engine-name">youtube</span>', result.data)
+        self.assertIn(b'value="startpage" checked><span class="engine-name">startpage</span>', result.data)
+        self.assertIn(b'>Engines: 1/2</button>', result.data)
+
+    def test_engine_filter_hidden(self):
+        cookies = 'engine_filter_hidden=google%20cse%2Cyoutube'
+        with searx.webapp.app.test_request_context(headers={'Cookie': cookies}):
+            self.assertEqual(searx.webapp.engine_filter_hidden(), {'google cse', 'youtube'})
+            self.assertTrue(searx.webapp.hidden_by_engine_filter({'youtube'}))
+            self.assertTrue(searx.webapp.hidden_by_engine_filter({'youtube', 'google cse'}))
+            self.assertFalse(searx.webapp.hidden_by_engine_filter({'youtube', 'startpage'}))
+            self.assertFalse(searx.webapp.hidden_by_engine_filter(set()))
+
+        with searx.webapp.app.test_request_context():
+            self.assertEqual(searx.webapp.engine_filter_hidden(), set())
+
     def test_sidebar_open(self):
         cookies = 'sidebar_open=suggestions.apis; sidebar_closed=infoboxes'
         with searx.webapp.app.test_request_context(headers={'Cookie': cookies}):

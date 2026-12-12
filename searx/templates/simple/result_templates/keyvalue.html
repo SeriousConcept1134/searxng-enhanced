@@ -1,4 +1,4 @@
-<article class="result result-keyvalue {% if result.category -%}category-{{ result.category }}{%- endif -%}">
+<article class="result result-keyvalue {% if result.category -%}category-{{ result.category }}{%- endif -%}" data-engines="{{ result.engines|join(',') }}"{% if hidden_by_engine_filter(result.engines) %} hidden{% endif %}>
   <table>
     {%- if result.caption %}<caption>{{ result.caption }}</caption>{%- endif -%}
     {%- if result.key_title or result.value_title %}
@@ -16,6 +16,6 @@
       </tr>
     {%- endfor -%}
   </table>{{- '' -}}
-  <div class="engines">{% for engine in result.engines %}<span>{{ engine }}</span>{% endfor %}</div>{{- '' -}}
+  <div class="engines">{% set hidden_engines = engine_filter_hidden() %}{% for engine in result.engines %}<span{% if engine in hidden_engines %} hidden{% endif %}>{{ engine }}</span>{% endfor %}</div>{{- '' -}}
   <div class="break"></div>{{- '' -}}
 </article>

@@ -1,0 +1,23 @@
+{%- set hidden_engines = engine_filter_hidden() -%}
+{%- set shown_engines = result_engines|rejectattr('0', 'in', hidden_engines)|list -%}
+{#- a single engine only needs the filter if the user has hidden it -#}
+{%- if result_engines|length > 1 or shown_engines|length < result_engines|length -%}
+<div id="engine_filter" class="hide_if_nojs">{{- '' -}}
+  <button type="button" class="engine-filter-button" popovertarget="engine_filter_menu" data-all="{{ _('All engines') }}" data-label="{{ _('Engines') }}">
+    {%- if shown_engines|length == result_engines|length -%}
+      {{ _('All engines') }}
+    {%- else -%}
+      {{ _('Engines') }}: {{ shown_engines|length }}/{{ result_engines|length }}
+    {%- endif -%}
+  </button>{{- '' -}}
+  <div id="engine_filter_menu" class="engine-filter-menu" popover>{{- '' -}}
+    <ul>
+      <li class="engine-filter-all"><label><input type="checkbox"{% if shown_engines|length == result_engines|length %} checked{% endif %}><span class="engine-name">{{ _('All engines') }}</span></label></li>
+      {%- for engine_name, count in result_engines -%}
+      <li><label><input type="checkbox" value="{{ engine_name }}"{% if engine_name not in hidden_engines %} checked{% endif %}><span class="engine-name">{{ engine_name }}</span><span class="result-count">{{ count }}</span></label></li>
+      {%- endfor -%}
+    </ul>{{- '' -}}
+    <p class="engine-filter-hidden" data-text="{{ _('hidden') }}" hidden></p>{{- '' -}}
+  </div>{{- '' -}}
+</div>
+{%- endif -%}

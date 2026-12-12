@@ -9,6 +9,8 @@ import os
 import sys
 import base64
 
+from collections import Counter
+from collections.abc import Iterable
 from timeit import default_timer
 from html import escape
 from io import StringIO
@@ -162,6 +164,21 @@ def sidebar_open(key: str, default: bool = False) -> bool:
     if key in sxng_request.cookies.get('sidebar_closed', '').split('.'):
         return False
     return default
+
+
+@app.template_global()
+def engine_filter_hidden() -> set[str]:
+    """Engines the user has unticked in the engine filter of the results page,
+    remembered by the client in the cookie ``engine_filter_hidden`` (engine
+    names separated by commas, URI encoded)."""
+    return set(filter(None, unquote(sxng_request.cookies.get('engine_filter_hidden', '')).split(',')))
+
+
+@app.template_global()
+def hidden_by_engine_filter(result_engines: Iterable[str]) -> bool:
+    """A result is hidden if the user has unticked all of its engines."""
+    names = set(result_engines)
+    return bool(names) and names <= engine_filter_hidden()
 
 
 def get_locale():
@@ -791,6 +808,9 @@ def search():
     max_response_time = engine_timings[0].total if engine_timings else None
     engine_timings_pairs = [(timing.engine, timing.total) for timing in engine_timings]
 
+    # engines of the results, the most results first (engine filter in the sidebar)
+    result_engines = Counter(engine for result in results for engine in result.engines).most_common()
+
     # search_query.lang contains the user choice (all, auto, en, ...)
     # when the user choice is "auto", search.search_query.lang contains the detected language
     # otherwise it is equals to search_query.lang
@@ -824,7 +844,8 @@ def search():
         ),
         timeout_limit = sxng_request.form.get('timeout_limit', None),
         timings = engine_timings_pairs,
-        max_response_time = max_response_time
+        max_response_time = max_response_time,
+        result_engines = result_engines
         # fmt: on
     )
 

@@ -29,7 +29,7 @@
 
 <!-- Draw result header -->
 {% macro result_header(result, favicons, image_proxify, thumbnail=True) -%}
-<article class="result {% if result['template'] %}result-{{ result.template|replace('.html', '') }}{% else %}result-default{% endif %} {% if result['category'] %}category-{{ result['category'] }}{% endif %}">
+<article class="result {% if result['template'] %}result-{{ result.template|replace('.html', '') }}{% else %}result-default{% endif %} {% if result['category'] %}category-{{ result['category'] }}{% endif %}" data-engines="{{ result.engines|join(',') }}"{% if hidden_by_engine_filter(result.engines) %} hidden{% endif %}>
   {%- if thumbnail %}{{ result_thumbnail(result, image_proxify) }}{% endif -%}
   <div class="result_inner">
   {{- result_open_link(result.url, "url_header") -}}
@@ -59,7 +59,8 @@
 {%- macro result_sub_footer(result) -%}
 </div>
 <div class="engines">
-  {% for engine in result.engines %}<span>{{ engine }}</span>{% endfor %}
+  {% set hidden_engines = engine_filter_hidden() %}
+  {% for engine in result.engines %}<span{% if engine in hidden_engines %} hidden{% endif %}>{{ engine }}</span>{% endfor %}
   {{ icon_small('ellipsis-vertical') + result_link(cache_url + result.url, _('cached'), "cache_link") }}
 </div>{{- '' -}}
 <div class="break"></div>{{- '' -}}

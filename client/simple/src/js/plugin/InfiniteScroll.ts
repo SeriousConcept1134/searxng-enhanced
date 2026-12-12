@@ -7,6 +7,11 @@ import { getElement } from "../util/getElement.ts";
 
 /**
  * Automatically loads the next page when scrolling to bottom of the current page.
+ *
+ * The next page is loaded when the pagination comes into view, but only if
+ * the number of visible results has grown since the last page was loaded:
+ * pages whose results are all hidden by the engine filter do not lead to
+ * endless loading of further pages.
  */
 export default class InfiniteScroll extends Plugin {
   public constructor() {
@@ -17,7 +22,12 @@ export default class InfiniteScroll extends Plugin {
     const resultsElement = getElement<HTMLElement>("results");
 
     const onlyImages: boolean = resultsElement.classList.contains("only_template_images");
-    const observedSelector = "article.result:last-child";
+
+    const nextPagination = (): HTMLElement | null =>
+      document.querySelector<HTMLElement>("#pagination form.next_page")?.closest<HTMLElement>("#pagination") ?? null;
+
+    const visibleResults = (): number => document.querySelectorAll("#urls article.result:not([hidden])").length;
+    let visibleAtLastLoad = -1;
 
     const spinnerElement = document.createElement("div");
     spinnerElement.className = "loader";
@@ -85,22 +95,24 @@ export default class InfiniteScroll extends Plugin {
 
     const observer: IntersectionObserver = new IntersectionObserver(async (entries: IntersectionObserverEntry[]) => {
       const [paginationEntry] = entries;
+      if (!paginationEntry?.isIntersecting) return;
 
-      if (paginationEntry?.isIntersecting) {
-        observer.unobserve(paginationEntry.target);
+      const visible = visibleResults();
+      if (visible <= visibleAtLastLoad) return;
+      visibleAtLastLoad = visible;
 
-        await loadNextPage(() => {
-          const nextObservedElement = document.querySelector<HTMLElement>(observedSelector);
-          if (nextObservedElement) {
-            observer.observe(nextObservedElement);
-          }
-        });
-      }
+      observer.unobserve(paginationEntry.target);
+      await loadNextPage(() => {
+        const pagination = nextPagination();
+        if (pagination) {
+          observer.observe(pagination);
+        }
+      });
     }, intersectionObserveOptions);
 
-    const initialObservedElement: HTMLElement | null = document.querySelector<HTMLElement>(observedSelector);
-    if (initialObservedElement) {
-      observer.observe(initialObservedElement);
+    const initialPagination = nextPagination();
+    if (initialPagination) {
+      observer.observe(initialPagination);
     }
   }
 

@@ -22,6 +22,7 @@
     {% include 'simple/filters/results_per_page.html' %}
     {% include 'simple/filters/grid_view.html' %}
     {% include 'simple/filters/keyword_highlight.html' %}
+    {% include 'simple/filters/engines.html' %}
   </div>
   <input type="hidden" name="theme" value="{{ theme }}" >
   {% if timeout_limit %}<input type="hidden" name="timeout_limit" value="{{ timeout_limit|e }}" >{% endif %}

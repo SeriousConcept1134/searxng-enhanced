@@ -12,7 +12,8 @@
 
 <article class="result result-images
   {%- if result["category"] %} category-{{ result["category"] }}
-  {%- endif -%}"
+  {%- endif -%}" data-engines="{{ result.engines|join(',') }}"
+  {%- if hidden_by_engine_filter(result.engines) %} hidden{% endif %}
 >
   <a {{ _target(results_on_new_tab) }} href="{{ result.img_src }}">
     <img class="image_thumbnail" {{ _target(results_on_new_tab) }}
@@ -60,7 +61,7 @@
       </p>
       <p class="result-filesize">{{ _label(_("Filesize"), result.filesize) }}</p>
       <p class="result-source">{{ _label(_("Source"), result.source) }}</p>
-      <p class="result-engines">{{ _label(_("Engines"), ", ".join(result.engines)) }}</p>
+      <p class="result-engines"><span>{{ _("Engines") }}:</span>{% set hidden_engines = engine_filter_hidden() %}{% for engine in result.engines %}<bdi{% if engine in hidden_engines %} hidden{% endif %}>{{ engine }}</bdi>{% endfor %}</p>
       <p class="result-url"><span>{{ _("View source") }}:</span>{{- "" -}}
         <a {{ _target(results_on_new_tab) }} href="{{ result.url }}">{{ result.url }}</a>
       </p>

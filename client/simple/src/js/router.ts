@@ -59,6 +59,10 @@ ready(
     void import("./main/search.ts");
     void import("./main/sidebar.ts");
 
+    if (document.getElementById("engine_filter")) {
+      void import("./main/engine_filter.ts");
+    }
+
     if (document.querySelector("input#video_grid, input#grid_size")) {
       void import("./main/grid.ts");
     }

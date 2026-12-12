@@ -33,6 +33,7 @@
       "src/js/main/autocomplete.ts",
       "src/js/main/results.ts",
       "src/js/main/sidebar.ts",
+      "src/js/main/engine_filter.ts",
       "src/js/main/grid.ts",
       "src/js/main/truncate.ts",
       "src/js/main/preferences.ts"
@@ -48,6 +49,16 @@
       "_BaJ0EYYN.min.js"
     ]
   },
+  "src/js/main/engine_filter.ts": {
+    "file": "chunk/BdBzqVLk.min.js",
+    "name": "engine_filter",
+    "src": "src/js/main/engine_filter.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/js/index.ts",
+      "_CtSDYmf_.min.js"
+    ]
+  },
   "src/js/main/grid.ts": {
     "file": "chunk/DPHcKzrz.min.js",
     "name": "grid",
@@ -59,7 +70,7 @@
     ]
   },
   "src/js/main/keyboard.ts": {
-    "file": "chunk/Dj8DjU_l.min.js",
+    "file": "chunk/CBRMME0m.min.js",
     "name": "keyboard",
     "src": "src/js/main/keyboard.ts",
     "isDynamicEntry": true,
@@ -138,7 +149,7 @@
     ]
   },
   "src/js/plugin/InfiniteScroll.ts": {
-    "file": "chunk/BvsKSpSW.min.js",
+    "file": "chunk/CkVpZnJm.min.js",
     "name": "infinitescroll",
     "src": "src/js/plugin/InfiniteScroll.ts",
     "isDynamicEntry": true,

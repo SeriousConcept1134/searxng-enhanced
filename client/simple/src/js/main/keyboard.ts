@@ -176,7 +176,7 @@ const highlightResult =
     let current = document.querySelector<HTMLElement>(".result[data-vim-selected]");
     if (!current) {
       // no selection : choose the first one
-      current = document.querySelector<HTMLElement>(".result");
+      current = document.querySelector<HTMLElement>(".result:not([hidden])");
       if (!current) {
         // no first one : there are no results
         return;
@@ -187,7 +187,7 @@ const highlightResult =
       }
     }
 
-    const results = Array.from(document.querySelectorAll<HTMLElement>(".result"));
+    const results = Array.from(document.querySelectorAll<HTMLElement>(".result:not([hidden])"));
 
     let next: HTMLElement | undefined;
 

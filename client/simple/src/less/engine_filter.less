@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/*
+  Engine filter of the results: a dropdown at the end of the search filters
+  (templates/simple/filters/engines.html, js/main/engine_filter.ts).
+*/
+
+// engine filter: a dropdown at the end of the search filters, the button looks
+// like the selects of the filters (see "select" in toolkit.less)
+.engine-filter-button {
+  height: 2.4rem;
+  margin: 0;
+  .ltr-margin-right(1rem);
+  padding: 0.2rem;
+  border-width: 0 2rem 0 0;
+  border-style: solid;
+  border-color: transparent;
+  background: data-uri("image/svg+xml;charset=UTF-8", @select-light-svg-path)
+    no-repeat;
+  background-position-x: calc(100% + 2rem);
+  background-size: 2rem;
+  background-origin: content-box;
+  background-color: inherit;
+  color: var(--color-search-font);
+  font: inherit;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  cursor: pointer;
+  .rounded-corners-tiny;
+
+  &:hover,
+  &:focus {
+    color: var(--color-base-font);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  html.theme-auto .engine-filter-button {
+    background-image: data-uri(
+      "image/svg+xml;charset=UTF-8",
+      @select-dark-svg-path
+    );
+  }
+}
+
+html.theme-dark .engine-filter-button,
+html.theme-black .engine-filter-button {
+  background-image: data-uri(
+    "image/svg+xml;charset=UTF-8",
+    @select-dark-svg-path
+  );
+}
+
+// the menu is a popover (top layer), placed below the button by the script
+.engine-filter-menu {
+  position: absolute;
+  inset: auto;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  max-width: calc(100vw - 1rem);
+  max-height: 60vh;
+  overflow-y: auto;
+  border: 1px solid var(--color-sidebar-border);
+  background-color: var(--color-base-background);
+  color: var(--color-base-font);
+  font-size: 0.85rem;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+  .rounded-corners-tiny;
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.2rem 0;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  // a smaller variant of the checkbox of the toolkit (20px)
+  input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+
+    &::after {
+      width: 7px;
+      height: 4px;
+      top: 2px;
+      left: 1.5px;
+      border-width: 2px;
+    }
+
+    // "All engines" if only some engines are ticked
+    &:indeterminate::after {
+      width: 8px;
+      height: 0;
+      top: 4px;
+      left: 2px;
+      border-left: none;
+      border-color: var(--color-toolkit-checkbox-input-border);
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .engine-name {
+    flex-grow: 1;
+  }
+
+  .result-count,
+  .engine-filter-hidden {
+    color: var(--color-result-engines-font);
+  }
+
+  .result-count {
+    .ltr-padding-left(1rem);
+  }
+
+  .engine-filter-all {
+    border-bottom: 1px solid var(--color-sidebar-border);
+    margin-bottom: 0.2rem;
+    padding-bottom: 0.2rem;
+  }
+
+  .engine-filter-hidden {
+    margin: 0.3rem 0 0;
+  }
+}
+
+// results hidden by the engine filter and the names of the unticked engines
+// in the results that stay visible (the result templates set "display")
+#urls .result[hidden],
+#urls .engines > span[hidden],
+#urls .result-engines > bdi[hidden] {
+  display: none !important;
+}
+
+// engines of an image result (details), separated by commas
+.result-engines > bdi:not([hidden]) ~ bdi:not([hidden])::before {
+  content: ", ";
+}
