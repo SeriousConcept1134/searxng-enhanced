@@ -29,37 +29,30 @@ EPORNER = json.dumps(
     }
 )
 
-PORNHUB = json.dumps(
-    {
-        "videos": [
-            {
-                "url": "https://www.pornhub.com/view_video.php?viewkey=p1",
-                "title": "pornhub one",
-                "duration": "10:37",
-                "views": 2793759,
-                "publish_date": "2026-09-21 15:00:05",
-                "default_thumb": "https://pix-cdn77.phncdn.com/p1.jpg",
-                "video_id": "p1",
-            }
-        ]
-    }
-)
+PORNHUB = """<html><body><ul id="videoSearchResult">
+<li data-video-vkey="p1" data-video-id="1">
+  <a href="/view_video.php?viewkey=p1" title="pornhub one" class="linkVideoThumb">
+    <img src="https://ei.phncdn.com/p1.jpg" data-mediumthumb="https://ei.phncdn.com/p1-medium.jpg">
+    <var class="duration">10:37</var>
+  </a>
+  <span class="views"><var>2.7M</var> views</span>
+</li>
+<li data-video-vkey="p2"><span class="title">no link</span></li>
+</ul>
+<ul id="hottestMenuSection"><li data-video-vkey="menu"><a href="/view_video.php?viewkey=menu" title="menu">x</a></li></ul>
+</body></html>"""
 
-REDTUBE = json.dumps(
-    {
-        "videos": [
-            {
-                "video": {
-                    "url": "https://www.redtube.com/236602671",
-                    "title": "redtube one",
-                    "duration": "1:13:52",
-                    "embed_url": "https://embed.redtube.com/?id=236602671",
-                    "video_id": "236602671",
-                }
-            }
-        ]
-    }
-)
+REDTUBE = """<html><body><div id="videolist_results_container"><ul>
+<li data-video-id="312321561">
+  <a class="video_link" href="/312321561"><img class="lazy img_video_list js_thumbImageTag thumb"
+     data-src="https://pix-cdn77.rdtcdn.com/r1.jpg?validto=1&amp;hash=x" data-o_thumb="https://pix-cdn77.rdtcdn.com/r1.jpg"></a>
+  <span class="video-properties tm_video_duration">1:13:52</span>
+  <a class="video-title-text js-pop" href="/312321561" title="redtube one">redtube one</a>
+  <span class="info-views">2.2K</span><span class="info-views">90%</span>
+</li>
+</ul></div>
+<div id="trending_videos_block"><li data-video-id="9"><a class="video-title-text" title="trending">x</a></li></div>
+</body></html>"""
 
 XVIDEOS = """<html><body>
 <div class="thumb-block" data-id="82403169">
@@ -127,15 +120,25 @@ class TestAdultVideos(SearxTestCase):
         self.assertEqual(video.thumbnail, "https://static-eu-cdn.eporner.com/thumbs/e1.jpg")
         self.assertEqual(video.iframe_src, "https://www.eporner.com/embed/e1/")
 
-    def test_aylo_sites(self):
-        pornhub = adult_videos.SOURCES["pornhub"].parse(PORNHUB)[0]
-        self.assertEqual(pornhub.length, datetime.timedelta(minutes=10, seconds=37))
-        self.assertEqual(pornhub.views, "3M")
-        self.assertEqual(pornhub.iframe_src, "https://www.pornhub.com/embed/p1")
+    def test_pornhub(self):
+        videos = adult_videos._pornhub(PORNHUB)
+        self.assertEqual(len(videos), 1)
+        self.assertEqual(videos[0].url, "https://www.pornhub.com/view_video.php?viewkey=p1")
+        self.assertEqual(videos[0].title, "pornhub one")
+        self.assertEqual(videos[0].thumbnail, "https://ei.phncdn.com/p1-medium.jpg")
+        self.assertEqual(videos[0].length, datetime.timedelta(minutes=10, seconds=37))
+        self.assertEqual(videos[0].views, "2.7M")
+        self.assertEqual(videos[0].iframe_src, "https://www.pornhub.com/embed/p1")
 
-        redtube = adult_videos.SOURCES["redtube"].parse(REDTUBE)[0]
-        self.assertEqual(redtube.length, datetime.timedelta(hours=1, minutes=13, seconds=52))
-        self.assertEqual(redtube.iframe_src, "https://embed.redtube.com/?id=236602671")
+    def test_redtube(self):
+        videos = adult_videos._redtube(REDTUBE)
+        self.assertEqual(len(videos), 1)
+        self.assertEqual(videos[0].url, "https://www.redtube.com/312321561")
+        self.assertEqual(videos[0].title, "redtube one")
+        self.assertEqual(videos[0].thumbnail, "https://pix-cdn77.rdtcdn.com/r1.jpg?validto=1&hash=x")
+        self.assertEqual(videos[0].length, datetime.timedelta(hours=1, minutes=13, seconds=52))
+        self.assertEqual(videos[0].views, "2.2K")
+        self.assertEqual(videos[0].iframe_src, "https://embed.redtube.com/?id=312321561")
 
     def test_xvideos(self):
         videos = adult_videos._xvideos(XVIDEOS)

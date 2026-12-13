@@ -4,14 +4,19 @@ Pornhub, RedTube, XVideos and xHamster).  The sites are searched in parallel,
 their results are interleaved.  xHamster has no embedded player (it answers its
 embed URLs with HTTP 410), its results only link to the site.
 
+Pornhub and RedTube are read from their search pages: the thumbnails of their
+APIs are often unusable (a placeholder or a CDN URL that is refused).  The CDN
+of RedTube delivers thumbnails only with RedTube as ``Referer``, the image
+proxy sends it (``image_referers``).
+
 Each site contributes its share of the results the user has selected per page
 (e.g. 2 of 10 with 5 sites), the page shows all of them.  The position in the
 results of each site where the next page starts is remembered (cache), so the
 pages continue without gaps, also across the pages of the sites.
 
-The engine is meant to be used on demand (``!av`` or ``!avideos``): it is disabled in the
-default settings, so it is not part of the searches of a category.  If safe
-search is on, it does not search.
+The engine is meant to be used on demand (``!av`` or ``!avideos``): it is
+disabled in the default settings, so it is not part of the searches of a
+category.  If safe search is on, it does not search.
 
 .. code:: yaml
 
@@ -58,6 +63,9 @@ multipaging = False
 
 sources: list[str] = ["eporner", "pornhub", "redtube", "xvideos", "xhamster"]
 """The sites to search, their results are interleaved in this order."""
+
+image_referers = {"rdtcdn.com": "https://www.redtube.com/"}
+"""The CDN of RedTube delivers the thumbnails only with this ``Referer``."""
 
 
 class Source(t.NamedTuple):
@@ -120,40 +128,65 @@ def _eporner(text: str) -> list[Video]:
     ]
 
 
-def _aylo(text: str, embed_url: str) -> list[Video]:
-    """The webmaster API of the Aylo sites (Pornhub, RedTube)."""
+def _pornhub_url(query: str, pageno: int) -> str:
+    return "https://www.pornhub.com/video/search?" + urlencode({"search": query, "page": pageno})
+
+
+def _pornhub(text: str) -> list[Video]:
     videos: list[Video] = []
-    for item in json.loads(text).get("videos", []):
-        video: dict[str, t.Any] = item.get("video", item)
+    for item in eval_xpath_list(html.fromstring(text), '//ul[@id="videoSearchResult"]/li[@data-video-vkey]'):
+        key = item.get("data-video-vkey")
+        link = eval_xpath_getindex(item, ".//a[@href and @title]", 0, default=None)
+        if link is None:
+            continue
         videos.append(
             Video(
-                url=video["url"],
-                title=video.get("title", ""),
-                thumbnail=video.get("default_thumb", ""),
-                length=parse_duration_string(video.get("duration", "")),
-                views=_views(video.get("views")),
-                publishedDate=_date(video.get("publish_date")),
-                iframe_src=video.get("embed_url") or embed_url.format(id=video.get("video_id", "")),
+                url=f"https://www.pornhub.com/view_video.php?viewkey={key}",
+                title=link.get("title", ""),
+                thumbnail=eval_xpath_getindex(item, ".//img/@data-mediumthumb", 0, default=""),
+                length=parse_duration_string(
+                    extract_text(eval_xpath_getindex(item, './/var[contains(@class, "duration")]', 0, default=None))
+                    or ""
+                ),
+                views=extract_text(eval_xpath_getindex(item, './/span[contains(@class, "views")]/var', 0, default=None))
+                or "",
+                iframe_src=f"https://www.pornhub.com/embed/{key}",
             )
         )
     return videos
 
 
-def _pornhub_url(query: str, pageno: int) -> str:
-    return "https://www.pornhub.com/webmasters/search?" + urlencode(
-        {"search": query, "page": pageno, "thumbsize": "large"}
-    )
-
-
 def _redtube_url(query: str, pageno: int) -> str:
-    args = {
-        "data": "redtube.Videos.searchVideos",
-        "output": "json",
-        "search": query,
-        "page": pageno,
-        "thumbsize": "big",
-    }
-    return "https://api.redtube.com/?" + urlencode(args)
+    return "https://www.redtube.com/?" + urlencode({"search": query, "page": pageno})
+
+
+def _redtube(text: str) -> list[Video]:
+    videos: list[Video] = []
+    for item in eval_xpath_list(html.fromstring(text), '//*[@id="videolist_results_container"]//li[@data-video-id]'):
+        video_id = item.get("data-video-id")
+        title = eval_xpath_getindex(item, './/a[contains(@class, "video-title-text")]', 0, default=None)
+        if title is None:
+            continue
+        image = eval_xpath_getindex(item, './/img[contains(@class, "js_thumbImageTag")]', 0, default=None)
+        videos.append(
+            Video(
+                url=f"https://www.redtube.com/{video_id}",
+                title=title.get("title") or extract_text(title) or "",
+                thumbnail=(image.get("data-src") or image.get("data-o_thumb", "")) if image is not None else "",
+                length=parse_duration_string(
+                    extract_text(
+                        eval_xpath_getindex(item, './/span[contains(@class, "tm_video_duration")]', 0, default=None)
+                    )
+                    or ""
+                ),
+                views=extract_text(
+                    eval_xpath_getindex(item, './/span[contains(@class, "info-views")]', 0, default=None)
+                )
+                or "",
+                iframe_src=f"https://embed.redtube.com/?id={video_id}",
+            )
+        )
+    return videos
 
 
 def _xvideos_url(query: str, pageno: int) -> str:
@@ -218,8 +251,8 @@ def _xhamster(text: str) -> list[Video]:
 
 SOURCES: dict[str, Source] = {
     "eporner": Source(_eporner_url, _eporner, 30),
-    "pornhub": Source(_pornhub_url, lambda text: _aylo(text, "https://www.pornhub.com/embed/{id}"), 30),
-    "redtube": Source(_redtube_url, lambda text: _aylo(text, "https://embed.redtube.com/?id={id}"), 20),
+    "pornhub": Source(_pornhub_url, _pornhub, 32),
+    "redtube": Source(_redtube_url, _redtube, 32),
     "xvideos": Source(_xvideos_url, _xvideos, 27),
     "xhamster": Source(_xhamster_url, _xhamster, 46),
 }
