@@ -101,6 +101,7 @@ class TestAdultVideos(SearxTestCase):
         cache = mock.Mock(
             get=lambda key, default=None: self.cache.get(key, default),
             set=lambda key, value, expire=None: self.cache.__setitem__(key, value),
+            secret_hash=lambda name: f"hash({name})",
         )
         for name, value in (("logger", mock.DEFAULT), ("CACHE", cache)):
             patcher = mock.patch.object(adult_videos, name, value, create=True)

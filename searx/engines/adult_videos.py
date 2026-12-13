@@ -246,7 +246,10 @@ def _shares(results_on_page: int | None) -> dict[str, int | None]:
 
 
 def _cursors_key(query: str, pageno: int, shares: dict[str, int | None]) -> str:
-    return f"cursors|{query}|{pageno}|" + ",".join(f"{name}:{share}" for name, share in shares.items())
+    # a keyed hash, the query is not stored in plain text
+    return CACHE.secret_hash(
+        f"cursors|{query}|{pageno}|" + ",".join(f"{name}:{share}" for name, share in shares.items())
+    )
 
 
 def _cursors(query: str, pageno: int, shares: dict[str, int | None]) -> dict[str, Cursor]:
