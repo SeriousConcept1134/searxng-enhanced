@@ -20,10 +20,11 @@ What changed on Linux (the Windows setup most likely has none of it yet):
   `/var/cache/searxng/site_names.db` (`ui.site_names.db_url`), in the volume
   `searxng-cache`.
 - **`settings.yml`**: browser solver; Google web/images/news/videos/scholar
-  disabled (Google blocks scraping; "google cse" replaces them, enabled by
-  default); Bing web switched off (Bing serves unrelated results or a CAPTCHA
-  to SearXNG; Bing images, news and videos stay); engine routing through WARP, ProtonVPN or direct; PyPI,
-  ecosyste.ms and Startpage active.
+  disabled (Google blocks scraping; "google cse", "google cse images" and
+  "google cse videos" replace them, enabled by default); Bing web switched
+  off (Bing serves unrelated results or a CAPTCHA to SearXNG; Bing images,
+  news and videos stay); engine routing through WARP, ProtonVPN or direct;
+  PyPI, ecosyste.ms and Startpage active.
 
 ## Rules
 
@@ -243,8 +244,8 @@ engines:
         - http://gluetun:8888
 
   # Google blocks scraping (JavaScript challenge / HTTP 403, upstream issue
-  # #6835); Google results come from "google cse" and "google cse images",
-  # which are enabled by default.
+  # #6835); Google results come from "google cse", "google cse images" and
+  # "google cse videos", which are enabled by default.
   - name: google
     disabled: true
 
