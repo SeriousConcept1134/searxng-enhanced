@@ -43,6 +43,7 @@ ENGINE_DEFAULT_ARGS: dict[str, t.Any] = {
     "region": "",
     "enable_http": False,
     "shortcut": "-",
+    "shortcut_aliases": [],
     "timeout": settings["outgoing"]["request_timeout"],
     "display_error_messages": True,
     "disabled": False,
@@ -303,10 +304,11 @@ def register_engine(engine: "Engine | types.ModuleType"):
         sys.exit(1)
     engines[engine.name] = engine
 
-    if engine.shortcut in engine_shortcuts:
-        logger.error('Engine config error: ambiguous shortcut: %s', engine.shortcut)
-        sys.exit(1)
-    engine_shortcuts[engine.shortcut] = engine.name
+    for shortcut in [engine.shortcut, *engine.shortcut_aliases]:
+        if shortcut in engine_shortcuts:
+            logger.error('Engine config error: ambiguous shortcut: %s', shortcut)
+            sys.exit(1)
+        engine_shortcuts[shortcut] = engine.name
 
     for category_name in engine.categories:
         categories.setdefault(category_name, []).append(engine)

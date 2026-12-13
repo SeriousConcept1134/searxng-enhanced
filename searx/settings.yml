@@ -379,11 +379,12 @@ engines:
     disabled: true
 
   # adult videos of several sites, on demand only: the engine is disabled (not
-  # part of the searches of a category), it is used with its bang (!porn) and
-  # does not search if safe search is on
+  # part of the searches of a category), it is used with its bang (!av or
+  # !avideos) and does not search if safe search is on
   - name: adult videos
     engine: adult_videos
-    shortcut: porn
+    shortcut: av
+    shortcut_aliases: [avideos]
     categories: [videos]
     timeout: 8.0
     disabled: true
@@ -515,7 +516,7 @@ engines:
 
   - name: avalw
     engine: json_engine
-    shortcut: av
+    shortcut: avw
     categories: general
     paging: true
     search_url: https://avalw.org/api/search?q={query}&page={pageno}&limit=10&tbm=all

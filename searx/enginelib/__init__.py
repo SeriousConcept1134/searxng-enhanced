@@ -323,6 +323,10 @@ class Engine(abc.ABC):  # pylint: disable=too-few-public-methods
     shortcut: str
     """Code used to execute bang requests (``!foo``)"""
 
+    shortcut_aliases: list[str]
+    """More codes for the bang requests of the engine (e.g. a long form of the
+    shortcut)."""
+
     timeout: float
     """Specific timeout for search-engine."""
 

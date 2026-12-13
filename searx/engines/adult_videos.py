@@ -9,7 +9,7 @@ Each site contributes its share of the results the user has selected per page
 results of each site where the next page starts is remembered (cache), so the
 pages continue without gaps, also across the pages of the sites.
 
-The engine is meant to be used on demand (``!porn``): it is disabled in the
+The engine is meant to be used on demand (``!av`` or ``!avideos``): it is disabled in the
 default settings, so it is not part of the searches of a category.  If safe
 search is on, it does not search.
 
@@ -17,7 +17,8 @@ search is on, it does not search.
 
   - name: adult videos
     engine: adult_videos
-    shortcut: porn
+    shortcut: av
+    shortcut_aliases: [avideos]
     categories: [videos]
     disabled: true
     # the sites to search, the results are interleaved in this order

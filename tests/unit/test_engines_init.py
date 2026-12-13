@@ -18,6 +18,18 @@ class TestEnginesInit(SearxTestCase):
         self.assertIn('engine1', engines.engines)
         self.assertIn('engine2', engines.engines)
 
+    def test_shortcut_aliases(self):
+        engines.load_engines([{'engine': 'dummy', 'name': 'engine1', 'shortcut': 'e1', 'shortcut_aliases': ['e_one']}])
+        self.assertEqual(engines.engine_shortcuts['e1'], 'engine1')
+        self.assertEqual(engines.engine_shortcuts['e_one'], 'engine1')
+
+        engine_list = [
+            {'engine': 'dummy', 'name': 'engine1', 'shortcut': 'e1'},
+            {'engine': 'dummy', 'name': 'engine2', 'shortcut': 'e2', 'shortcut_aliases': ['e1']},
+        ]
+        with self.assertRaises(SystemExit):
+            engines.load_engines(engine_list)
+
     def test_initialize_engines_exclude_onions(self):
         settings['outgoing']['using_tor_proxy'] = False
         engine_list = [

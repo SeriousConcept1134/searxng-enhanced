@@ -74,7 +74,6 @@ from searx.engines import (
     DEFAULT_CATEGORY,
     categories,
     engines,
-    engine_shortcuts,
 )
 
 from searx import webutils
@@ -1070,7 +1069,7 @@ def preferences():
         disabled_engines = disabled_engines,
         autocomplete_backends = autocomplete_backends,
         favicon_resolver_names = favicons.proxy.CFG.resolver_map.keys(),
-        shortcuts = {y: x for x, y in engine_shortcuts.items()},
+        shortcuts = {engine.name: engine.shortcut for engine in engines.values()},
         themes = themes,
         plugins_storage = searx.plugins.STORAGE.info,
         current_doi_resolver = sxng_request.preferences.get_value("doi_resolver"),
