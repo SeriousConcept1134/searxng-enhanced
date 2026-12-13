@@ -241,6 +241,8 @@ def get_google_info(params: "OnlineParams", eng_traits: EngineTraits) -> dict[st
     # - https://github.com/searxng/searxng/pull/1679#issuecomment-1235432746
     # - https://github.com/searxng/searxng/issues/1555
     ret_val["cookies"]["CONSENT"] = "YES+"
+    # the current consent cookie: "CAI" = all optional cookies rejected
+    ret_val["cookies"]["SOCS"] = "CAI"
 
     return ret_val
 
@@ -307,7 +309,9 @@ def google_request(  # pylint: disable=too-many-arguments
         args["start"] = page * 10
     if use_time_range and params["time_range"] in time_range_dict:
         args["tbs"] = "qdr:" + time_range_dict[params["time_range"]]
-    if use_safesearch and params["safesearch"]:
+    # also "safe=off": without it Google blurs explicit images (its default for
+    # visitors that are not signed in)
+    if use_safesearch:
         args["safe"] = (safesearch_map or filter_mapping)[params["safesearch"]]
 
     # Image search
@@ -326,6 +330,9 @@ def google_request(  # pylint: disable=too-many-arguments
         )
 
     params["url"] = f"https://www.google.com/search?{urlencode(query_args)}"
+    # without the consent cookie Google redirects requests from the EU to its
+    # consent page (consent.google.com)
+    params["cookies"] = google_info["cookies"]
     params["headers"].pop("Accept-Language", None)
     params["curl_options"] = {CurlOpt.FORBID_REUSE: 1}
     if images:
