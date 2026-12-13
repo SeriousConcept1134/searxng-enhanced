@@ -34,8 +34,8 @@ What changed on Linux (the Windows setup most likely has none of it yet):
    `PROTON_PRIVATE_KEY`). Mask them when showing files. Never use the Linux
    machine's keys: one WireGuard key must not be used by two machines.
 3. **Keep the Windows machine's own values**: `TZ`, `SEARXNG_BASE_URL` /
-   `SEARXNG_HOSTNAME`, published ports, the `.env` file, the custom logo file,
-   and services that are not in the reference below (e.g. `caddy`).
+   `SEARXNG_HOSTNAME`, published ports, the `.env` file, and services that are
+   not in the reference below (e.g. `caddy`).
 4. Back up every file before changing it, next to it, e.g.
    `docker-compose.yaml.pre-flaresolverr.bak`.
 5. If the Windows setup has no `warp-proxy` or no `gluetun` service, stop and
@@ -167,9 +167,8 @@ services:
       - ./searxng:/etc/searxng:ro
       # data that outlives the container (cookies of the browser solver)
       - searxng-cache:/var/cache/searxng
-      # only if the Windows setup has a custom logo:
-      - ./custom_logo/searxng-logo.png:/usr/local/searxng/searx/static/themes/simple/img/searxng.png:ro
-      # NO other mounts into /usr/local/searxng (old CSS or engine patches)
+      # NO mounts into /usr/local/searxng (old CSS, engine patches or a custom
+      # logo: the logo is an SVG in the image, the theme styles recolor it)
     networks:
       - searxng-net
 
@@ -436,7 +435,7 @@ Remove the `*.bak` files only if the user asks.
   the RAM by default; FlareSolverr needs up to ~1.5 GB. Raise `memory=` in
   `%UserProfile%\.wslconfig` if needed.
 - **Layout broken, old styles**: a leftover mount into
-  `/usr/local/searxng/searx/static/`; remove it (only the logo mount is OK).
+  `/usr/local/searxng/searx/static/`; remove it (a custom logo too).
 - **An engine stays empty after errors**: engines are suspended for up to 60 s
   after an error (`search.suspended_times`); wait and retry.
 - **The engines routed through WARP time out** (DuckDuckGo, Wikipedia, Google
