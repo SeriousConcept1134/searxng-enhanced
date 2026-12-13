@@ -124,6 +124,7 @@ from searx import favicons
 from searx.valkeydb import initialize as valkey_initialize
 from searx.sxng_locales import sxng_locales
 import searx.search
+from searx.search import continuous_paging
 from searx.network import stream as http_stream
 
 logger = logger.getChild('webapp')
@@ -725,8 +726,14 @@ def search():
         search_query, raw_text_query, _, _, selected_locale = get_search_query_from_webapp(
             sxng_request.preferences, sxng_request.form
         )
-        search_obj = searx.search.SearchWithPlugins(search_query, sxng_request, sxng_request.user_plugins)
-        result_container = search_obj.search()
+        page = None
+        if output_format == 'html' and search_query.results_per_page:
+            # video and image searches: the pages of the selected number of results
+            page = continuous_paging.search_page(search_query, sxng_request)
+            result_container, searched_query = page.container, page.search_query
+        else:
+            search_obj = searx.search.SearchWithPlugins(search_query, sxng_request, sxng_request.user_plugins)
+            result_container, searched_query = search_obj.search(), search_obj.search_query
 
     except SearxParameterException as e:
         logger.exception('search error: SearxParameterException')
@@ -766,11 +773,13 @@ def search():
     current_template = None
     previous_result = None
 
-    results = result_container.get_ordered_results()
-
-    # video and image searches: show the number of results selected by the user
-    if search_query.results_per_page:
-        results = results[: search_query.results_per_page]
+    if page is not None:
+        results = page.results
+    else:
+        results = result_container.get_ordered_results()
+        # video and image searches: show the number of results selected by the user
+        if search_query.results_per_page:
+            results = results[: search_query.results_per_page]
 
     if search_query.redirect_to_first_result and results:
         return redirect(results[0]['url'], 302)
@@ -856,7 +865,7 @@ def search():
         current_locale = sxng_request.preferences.get_value("locale"),
         current_language = selected_locale,
         search_language = match_locale(
-            search_obj.search_query.lang,
+            searched_query.lang,
             settings['search']['languages'],
             fallback=sxng_request.preferences.get_value("language")
         ),
