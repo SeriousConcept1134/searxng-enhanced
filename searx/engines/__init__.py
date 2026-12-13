@@ -14,6 +14,7 @@ import sys
 import copy
 import os
 from os.path import realpath, dirname
+from urllib.parse import urlparse
 import warnings
 
 import types
@@ -44,6 +45,7 @@ ENGINE_DEFAULT_ARGS: dict[str, t.Any] = {
     "enable_http": False,
     "shortcut": "-",
     "shortcut_aliases": [],
+    "image_referers": {},
     "timeout": settings["outgoing"]["request_timeout"],
     "display_error_messages": True,
     "disabled": False,
@@ -338,3 +340,14 @@ def load_engines(engine_list: list[dict[str, t.Any]]):
             )
             engine_data["inactive"] = True
     return engines
+
+
+def image_referer(url: str) -> str | None:
+    """The ``Referer`` the image proxy sends for the image ``url``, if an
+    engine has declared one for the host of the image (``image_referers``)."""
+    host = urlparse(url).hostname or ""
+    for engine in engines.values():
+        for domain, referer in engine.image_referers.items():
+            if host == domain or host.endswith("." + domain):
+                return referer
+    return None

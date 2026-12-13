@@ -74,6 +74,7 @@ from searx.engines import (
     DEFAULT_CATEGORY,
     categories,
     engines,
+    image_referer,
 )
 
 from searx import webutils
@@ -1114,6 +1115,8 @@ def image_proxy():
             'Sec-GPC': '1',
             'DNT': '1',
         }
+        if referer := image_referer(url):
+            request_headers['Referer'] = referer
         resp, stream = http_stream(
             method="GET",
             url=url,

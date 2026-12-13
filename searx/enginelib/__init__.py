@@ -327,6 +327,11 @@ class Engine(abc.ABC):  # pylint: disable=too-few-public-methods
     """More codes for the bang requests of the engine (e.g. a long form of the
     shortcut)."""
 
+    image_referers: dict[str, str]
+    """The ``Referer`` the image proxy sends for the images of a domain and its
+    subdomains (domain: referer), for sites whose CDN does not deliver their
+    images without it (hotlink protection)."""
+
     timeout: float
     """Specific timeout for search-engine."""
 

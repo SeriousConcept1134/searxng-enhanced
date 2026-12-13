@@ -30,6 +30,14 @@ class TestEnginesInit(SearxTestCase):
         with self.assertRaises(SystemExit):
             engines.load_engines(engine_list)
 
+    def test_image_referer(self):
+        referers = {'rdtcdn.com': 'https://www.redtube.com/'}
+        engines.load_engines([{'engine': 'dummy', 'name': 'engine1', 'shortcut': 'e1', 'image_referers': referers}])
+        self.assertEqual(engines.image_referer('https://pix-cdn77.rdtcdn.com/r1.jpg'), 'https://www.redtube.com/')
+        self.assertEqual(engines.image_referer('https://rdtcdn.com/r1.jpg'), 'https://www.redtube.com/')
+        self.assertIsNone(engines.image_referer('https://notrdtcdn.com/r1.jpg'))
+        self.assertIsNone(engines.image_referer('https://ei.phncdn.com/p1.jpg'))
+
     def test_initialize_engines_exclude_onions(self):
         settings['outgoing']['using_tor_proxy'] = False
         engine_list = [
