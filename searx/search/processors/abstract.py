@@ -83,6 +83,12 @@ class RequestParams(t.TypedDict):
     have to be fetched and merged (:py:obj:`searx.search.multipaging`),
     otherwise ``None``."""
 
+    results_on_page: int | None
+    """Number of results the user has selected per page of a video or image
+    search (the page shows only these), otherwise ``None``.  Engines that merge
+    the results of several sites use it to fill the page without dropping
+    results (e.g. :py:obj:`searx.engines.adult_videos`)."""
+
 
 class SuspendedStatus:
     """Class to handle suspend state."""
@@ -282,6 +288,7 @@ class EngineProcessor(ABC):
             "engine_data": search_query.engine_data.get(self.engine.name, {}),
             "searxng_locale": search_query.lang,
             "results_per_page": None,
+            "results_on_page": search_query.results_per_page,
         }
 
         # params["language"] is deprecated --> use params["searxng_locale"]

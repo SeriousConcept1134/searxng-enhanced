@@ -378,6 +378,16 @@ engines:
     shortcut: acf
     disabled: true
 
+  # adult videos of several sites, on demand only: the engine is disabled (not
+  # part of the searches of a category), it is used with its bang (!porn) and
+  # does not search if safe search is on
+  - name: adult videos
+    engine: adult_videos
+    shortcut: porn
+    categories: [videos]
+    timeout: 8.0
+    disabled: true
+
   - name: astrophysics data system
     engine: astrophysics_data_system
     shortcut: ads
