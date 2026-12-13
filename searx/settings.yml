@@ -2718,6 +2718,15 @@ engines:
     shortcut: ydi
     disabled: true
 
+  # a general video search like Google Videos (adult videos unless safe search
+  # is on)
+  - name: yandex videos
+    engine: yandex
+    network: yandex
+    categories: [videos, web]
+    search_type: videos
+    shortcut: ydv
+
   - name: yandex api
     engine: yandex_api
     categories: [general, web]
