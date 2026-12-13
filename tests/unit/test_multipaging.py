@@ -75,6 +75,10 @@ class MultipagingTestCase(SearxTestCase):
         engine.paging = False
         self.assertFalse(multipaging.is_applicable(engine, 20))
 
+    def test_is_applicable_opt_out(self):
+        engine = SimpleNamespace(paging=True, page_size=10, multipaging=False)
+        self.assertFalse(multipaging.is_applicable(engine, 20))
+
     def test_stitch_first_page(self):
         proc = FakeProcessor()
         results = self._search(proc, pageno=1, results_per_page=30)

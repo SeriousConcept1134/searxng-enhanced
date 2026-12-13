@@ -9,7 +9,9 @@ results is reached.
 
 The engine's number of results per request is taken from the engine's
 ``page_size`` attribute, if the engine does not define one, a page size of
-:py:obj:`DEFAULT_PAGE_SIZE` is assumed.
+:py:obj:`DEFAULT_PAGE_SIZE` is assumed.  Engines that return fewer results per
+request than ``page_size`` (they filter their results) can't be stitched
+together, they set ``multipaging = False``.
 
 Between the requests a randomized delay is inserted (see ``multipaging`` in
 settings.yml).
@@ -88,7 +90,12 @@ def pages_needed(engine: "Engine | t.Any", results_per_page: int) -> int:
 def is_applicable(engine: "Engine | t.Any", results_per_page: int | None) -> bool:
     """Multi-paging is only of use if the engine supports paging and returns
     fewer results per request than the user has requested."""
-    return bool(results_per_page and engine.paging and results_per_page > engine_page_size(engine))
+    return bool(
+        results_per_page
+        and engine.paging
+        and getattr(engine, "multipaging", True)
+        and results_per_page > engine_page_size(engine)
+    )
 
 
 def timeout(engine: "Engine | t.Any", results_per_page: int) -> float:

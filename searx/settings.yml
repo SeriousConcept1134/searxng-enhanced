@@ -1303,6 +1303,13 @@ engines:
     google_categ: image
     shortcut: goci
 
+  # the web results of pages with a video
+  - name: google cse videos
+    engine: google_cse
+    categories: [videos, web]
+    google_categ: video
+    shortcut: gocv
+
   - name: google scholar
     engine: google_scholar
     shortcut: gos
