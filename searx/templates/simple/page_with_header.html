@@ -1,7 +1,7 @@
 {%- set body_class = "page_with_header" -%}
 {%- extends "simple/base.html" -%}
 {%- block header -%}
-  <a href="{{ url_for('index') }}">{{- '' -}}
-    <img class="logo" src="{{ url_for('static', filename='img/searxng.png') }}" alt="SearXNG">{{- '' -}}
+  <a class="logo" href="{{ url_for('index') }}" aria-label="SearXNG">{{- '' -}}
+    {% include 'simple/searxng.min.svg' without context %}{{- '' -}}
   </a>{{- '' -}}
 {%- endblock -%}

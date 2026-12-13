@@ -8,11 +8,18 @@
   text-align: center;
 
   .title {
-    background: url("./img/searxng.png") no-repeat;
+    position: relative;
     min-height: 11.5rem;
     margin: 0 auto;
-    background-position: center;
-    background-size: 25%;
+
+    // the logo (brand/searxng.svg) in the center
+    svg {
+      position: absolute;
+      inset: 0;
+      width: 25%;
+      height: 100%;
+      margin: auto;
+    }
   }
 
   h1 {

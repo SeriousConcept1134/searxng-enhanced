@@ -81,10 +81,8 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
     def test_index_empty(self):
         result = self.client.post('/')
         self.assertEqual(result.status_code, 200)
-        self.assertIn(
-            b'<div class="title"><h1>SearXNG</h1></div>',
-            result.data,
-        )
+        self.assertIn(b'<div class="title"><h1>SearXNG</h1><svg', result.data)
+        self.assertIn(b'class="searxng-logo-color"', result.data)
 
     def test_index_html_post(self):
         result = self.client.post('/', data={'q': 'test'})
@@ -99,7 +97,7 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
     def test_search_empty_html(self):
         result = self.client.post('/search', data={'q': ''})
         self.assertEqual(result.status_code, 200)
-        self.assertIn(b'<div class="title"><h1>SearXNG</h1></div>', result.data)
+        self.assertIn(b'<div class="title"><h1>SearXNG</h1><svg', result.data)
 
     def test_search_empty_json(self):
         result = self.client.post('/search', data={'q': '', 'format': 'json'})
@@ -262,6 +260,12 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
         self.assertIn(b'<form id="search_form" method="post" action="/preferences"', result.data)
         self.assertIn(b'<div id="categories_container">', result.data)
         self.assertIn(b'<legend id="pref_ui_locale">Interface language</legend>', result.data)
+
+    def test_page_with_header_logo(self):
+        result = self.client.get('/preferences')
+
+        self.assertIn(b'<a class="logo" href="/" aria-label="SearXNG"><svg', result.data)
+        self.assertIn(b'class="searxng-logo-color"', result.data)
 
     def test_preferences_background_save(self):
         headers = {'X-Requested-With': 'XMLHttpRequest'}

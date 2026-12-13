@@ -113,8 +113,15 @@ footer {
   }
 }
 
-.page_with_header .logo {
+.page_with_header .logo svg {
+  display: block;
+  width: auto;
   height: 40px;
+}
+
+// the logo (brand/searxng.svg) in the color of the theme style
+.searxng-logo-color {
+  fill: var(--color-logo-fill, #175ffc);
 }
 
 input[type="submit"],

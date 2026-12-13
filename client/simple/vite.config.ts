@@ -29,6 +29,15 @@ const svg2svg_opts: Config = {
   plugins: [{ name: "preset-default" }, "sortAttrs", "convertStyleToAttrs"]
 };
 
+// the logo is inlined into the templates: keep its ids (clip path, gradients)
+const svg2svg_logo_opts: Config = {
+  plugins: [
+    { name: "preset-default", params: { overrides: { cleanupIds: false } } },
+    "sortAttrs",
+    "convertStyleToAttrs"
+  ]
+};
+
 const svg2svg_favicon_opts: Config = {
   plugins: [{ name: "preset-default" }, "sortAttrs"]
 };
@@ -190,6 +199,15 @@ export default {
         }
       ],
       svg2svg_opts
+    ),
+    plg_svg2svg(
+      [
+        {
+          src: `${PATH.brand}/searxng.svg`,
+          dest: `${PATH.templates}/searxng.min.svg`
+        }
+      ],
+      svg2svg_logo_opts
     )
   ], // end: plugins
 
