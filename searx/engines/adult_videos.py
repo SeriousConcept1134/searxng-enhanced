@@ -5,9 +5,9 @@ their results are interleaved.  xHamster has no embedded player (it answers its
 embed URLs with HTTP 410), its results only link to the site.
 
 Pornhub and RedTube are read from their search pages: the thumbnails of their
-APIs are often unusable (a placeholder or a CDN URL that is refused).  The CDN
-of RedTube delivers thumbnails only with RedTube as ``Referer``, the image
-proxy sends it (``image_referers``).
+APIs are often unusable (a placeholder or a CDN URL that is refused).  The CDNs
+of Pornhub and RedTube deliver some thumbnails only with the site as
+``Referer``, the image proxy sends it (``image_referers``).
 
 Each site contributes its share of the results the user has selected per page
 (e.g. 2 of 10 with 5 sites), the page shows all of them.  The position in the
@@ -64,8 +64,9 @@ multipaging = False
 sources: list[str] = ["eporner", "pornhub", "redtube", "xvideos", "xhamster"]
 """The sites to search, their results are interleaved in this order."""
 
-image_referers = {"rdtcdn.com": "https://www.redtube.com/"}
-"""The CDN of RedTube delivers the thumbnails only with this ``Referer``."""
+image_referers = {"phncdn.com": "https://www.pornhub.com/", "rdtcdn.com": "https://www.redtube.com/"}
+"""The CDN77 hosts of Pornhub and RedTube deliver the thumbnails only with the
+site as ``Referer``."""
 
 
 class Source(t.NamedTuple):
