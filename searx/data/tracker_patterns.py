@@ -9,7 +9,7 @@ __all__ = ["TrackerPatternsDB"]
 
 import re
 from collections.abc import Iterator
-from urllib.parse import urlparse, urlunparse, parse_qsl, urlencode
+from urllib.parse import urlparse, urlunparse, parse_qsl, unquote_plus
 
 from curl_cffi.requests.exceptions import RequestException
 
@@ -110,7 +110,9 @@ class TrackerPatternsDB:
             )
 
     def clean_url(self, url: str) -> bool | str:
-        """The URL arguments are normalized and cleaned of tracker parameters.
+        """The URL is cleaned of tracker parameters, the other URL arguments are
+        kept unchanged (also their encoding: the signature of a signed URL stays
+        valid).
 
         Returns bool ``True`` to use URL unchanged (``False`` to ignore URL).
         If URL should be modified, the returned string is the new URL to use.
@@ -144,20 +146,21 @@ class TrackerPatternsDB:
                 #    overlapping urlPattern like ".*"
                 continue
 
-            query_args: list[tuple[str, str]] = list(parse_qsl(parsed_new_url.query))
-            if query_args:
-                # remove tracker arguments from the url-query part
-                for name, val in query_args.copy():
-                    # remove URL arguments
-                    for pattern in rule[self.Fields.del_args]:
-                        if re.match(pattern, name):
-                            log.debug(
-                                "TRACKER_PATTERNS: %s remove tracker arg: %s='%s'", parsed_new_url.netloc, name, val
-                            )
-                            query_args.remove((name, val))
+            if parse_qsl(parsed_new_url.query):
+                # remove tracker arguments from the url-query part, the other
+                # arguments are kept as they are (no new encoding)
+                raw_args = parsed_new_url.query.split("&")
+                kept_args: list[str] = []
+                for raw_arg in raw_args:
+                    name = unquote_plus(raw_arg.split("=", 1)[0])
+                    if any(re.match(pattern, name) for pattern in rule[self.Fields.del_args]):
+                        log.debug("TRACKER_PATTERNS: %s remove tracker arg: %s", parsed_new_url.netloc, raw_arg)
+                        continue
+                    kept_args.append(raw_arg)
 
-                parsed_new_url = parsed_new_url._replace(query=urlencode(query_args))
-                new_url = urlunparse(parsed_new_url)
+                if len(kept_args) < len(raw_args):
+                    parsed_new_url = parsed_new_url._replace(query="&".join(kept_args))
+                    new_url = urlunparse(parsed_new_url)
 
             else:
                 # The query argument for URLs like:
