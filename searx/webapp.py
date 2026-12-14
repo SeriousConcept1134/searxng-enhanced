@@ -350,7 +350,9 @@ def image_proxify(url: str):
     if url.startswith('//'):
         url = 'https:' + url
 
-    if not sxng_request.preferences.get_value('image_proxy'):
+    # Images that are delivered only with a Referer (image_referers) cannot be
+    # loaded by the browser, they always go through the image proxy.
+    if not sxng_request.preferences.get_value('image_proxy') and not image_referer(url):
         return url
 
     if url.startswith('data:image/'):

@@ -330,7 +330,8 @@ class Engine(abc.ABC):  # pylint: disable=too-few-public-methods
     image_referers: dict[str, str]
     """The ``Referer`` the image proxy sends for the images of a domain and its
     subdomains (domain: referer), for sites whose CDN does not deliver their
-    images without it (hotlink protection)."""
+    images without it (hotlink protection).  These images go through the image
+    proxy also when the user has turned it off (the browser cannot load them)."""
 
     timeout: float
     """Specific timeout for search-engine."""

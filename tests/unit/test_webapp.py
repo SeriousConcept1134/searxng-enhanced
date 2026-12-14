@@ -182,6 +182,13 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
         with searx.webapp.app.test_request_context():
             self.assertEqual(searx.webapp.engine_filter_hidden(), set())
 
+    def test_image_proxify_referer_hosts(self):
+        self.setattr4test(searx.webapp, 'image_referer', lambda url: 'https://r.test/' if 'cdn.r.test' in url else None)
+        with searx.webapp.app.test_request_context():
+            searx.webapp.sxng_request.preferences = Mock(get_value=lambda name: False)  # image proxy turned off
+            self.assertEqual(searx.webapp.image_proxify('https://other.test/a.jpg'), 'https://other.test/a.jpg')
+            self.assertRegex(searx.webapp.image_proxify('https://cdn.r.test/a.jpg') or '', r'^/image\?url=')
+
     def test_sidebar_attributes(self):
         cookies = 'sidebar_open=images%3Asuggestions.images%3Aapis; sidebar_closed=images%3Ainfoboxes'
         template = searx.webapp.app.jinja_env.from_string('{{ sidebar_attributes(key, default) }}')
