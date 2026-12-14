@@ -126,6 +126,7 @@ def search_page(search_query: "SearchQuery", request: "SXNG_Request") -> Page:
         # shown from the cache: the response times of the batch the page starts in
         container = ResultContainer()
         container.timings = _timings_at(state, start)
+        container.close()
     container.paging = len(stream) > end or state["more"]
     return Page(stream[start:end], container, searched_query)
 

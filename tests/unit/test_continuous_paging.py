@@ -84,3 +84,12 @@ class TestContinuousPaging(SearxTestCase):
         self.page(1)
         self.page(2)
         self.assertEqual(FakeSearch.queries[1].engine_data, {"engine": {"next": "token-1"}})
+
+    def test_cached_page(self):
+        FakeSearch.sizes = {1: 25}
+
+        self.page(1)
+        page = self.page(2)
+        self.assertEqual(len(FakeSearch.queries), 1)
+        with self.assertNoLogs("searx", level="ERROR"):
+            self.assertEqual(page.container.get_timings(), [])
