@@ -5,6 +5,19 @@ brought into the `dev` branch of this fork.
 
 ---
 
+## 2026-12-16: Merge of upstream master `8394d4f5b`
+
+Upstream had 1 new commit since `24d2ed53d`.  It was merged into `dev` with a
+merge commit (`git merge --no-ff upstream/master`): no conflicts, the fork
+changes other functions of `searx/utils.py` (Anubis headers, embedded stream
+URLs).  The unit tests (with the 5 new ones of upstream) pass on the merge.
+
+| Upstream commit | Notes |
+| :--- | :--- |
+| `8394d4f5b` [fix] utils: humanize_bytes and humanize_number past the last unit (#7043) | Fixes an `IndexError` for sizes from 1024⁵ bytes and numbers from 1000⁵.  Visible: file sizes in IEC units (KiB, MiB, GiB ..), billions as `G` instead of `B` (e.g. view counts), 1000 / 1024 already shown in the next unit. |
+
+---
+
 ## 2026-12-12: Merge of upstream master `24d2ed53d`
 
 Upstream had 4 new commits since `810901eb5`.  They were merged into `dev` with
