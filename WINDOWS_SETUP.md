@@ -346,10 +346,10 @@ engines:
         - http://gluetun:8888
 
   # blocked through WARP and ProtonVPN: direct connection (home IP)
-  - name: kickass
+  - name: picjumbo
     proxies: {}
 
-  - name: picjumbo
+  - name: pinterest
     proxies: {}
 
   # pypi.org works again with the browser solver; ecosyste.ms looks up packages
