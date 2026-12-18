@@ -328,10 +328,6 @@ def request(query, params):
 
     logger.debug("data: %s", args)
     if use_browser:
-        if params["pageno"] > 1:
-            # Startpage blocks the browser if it opens the next pages directly
-            params["url"] = None
-            return params
         args.pop("sc")
         params["url"] = f"{base_url}/do/search?" + urlencode({"q": args.pop("query"), **args})
         params["method"] = "GET"
