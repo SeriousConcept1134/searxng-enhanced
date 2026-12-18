@@ -102,7 +102,7 @@ and targeted bug fixes — without compromising the core privacy guarantees.
 - <b>\[fix\] Bot protection (Anubis):</b> Solved challenges were rejected when an engine used its own User-Agent; fixed for all engines using the solver.
 - <b>\[feat\] Browser solver for JavaScript challenges:</b> More and more sites only answer real browsers (Cloudflare, Fastly and similar checks). With an optional, self-hosted [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) container (`outgoing.browser_solver.url` in `settings.yml`), engines pass these checks with a real browser: either once, reusing the browser's cookies for the following searches, or for every search. Without it nothing changes.
 - <b>\[fix\] Etymonline, PyPI, Bandcamp:</b> Work again with the browser solver (the browser is only needed now and then); Etymonline also follows the site's new layout and PyPI no longer fails on results without a version.
-- <b>\[fix\] Startpage:</b> Works with the browser solver (first page only), best used with its bang `!sp`. The browser stays open between the searches: about 2 seconds per search, 4 to 6 seconds when Startpage asks the browser to pass its check again.
+- <b>\[fix\] Startpage:</b> Works with the browser solver, best used with its bang `!sp`. The browser stays open between the searches: about 2 seconds per search, 4 to 6 seconds when Startpage asks the browser to pass its check again.
 - <b>Google:</b> Google currently blocks scraping of its search pages for all engines (also upstream). Google results are provided by the "google cse", "google cse images" and "google cse videos" engines, which work and are enabled by default.
 </details>
 
