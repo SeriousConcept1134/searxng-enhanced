@@ -575,6 +575,12 @@ Podman runs the health checks with systemd timers: check that
 `podman inspect --format '{{.State.Health.Status}}' searxng-warp` shows
 `healthy` after a minute, and `podman logs searxng-warp-watchdog`.
 
+The video previews of `!av` (short clips over the thumbnails) are loaded from
+SearXNG's image proxy. If Caddy sends a Content-Security-Policy with
+`default-src 'none'` (the `Caddyfile` of searxng-docker), add
+`media-src 'self'` to it, else the browser refuses to play the clips. The
+Windows setup sends no Content-Security-Policy (its Caddy only proxies).
+
 ## Troubleshooting
 
 - **A solver engine never returns results** and the FlareSolverr log shows
