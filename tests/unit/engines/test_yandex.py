@@ -26,7 +26,10 @@ STATE = {
             "1": {
                 "url": "http://www.youtube.com/watch?v=UUR8rQRVZig",
                 "description": "Minnesota residents are treated to a light show",
-                "preview": {"posterSrc": "//avatars.mds.yandex.net/get-vthumb/1/564"},
+                "preview": {
+                    "posterSrc": "//avatars.mds.yandex.net/get-vthumb/1/564",
+                    "videoSrc": "//video-preview.s3.yandex.net/clip1.mp4",
+                },
             },
             "2": {"url": "https://rutube.ru/video/abc/", "preview": {}},
         },
@@ -60,6 +63,8 @@ class TestYandexVideos(SearxTestCase):
         self.assertEqual(youtube.length, datetime.timedelta(seconds=67))
         self.assertEqual(youtube.views, "3.9K")
         self.assertEqual(youtube.thumbnail, "https://avatars.mds.yandex.net/get-vthumb/1/564")
+        self.assertEqual(youtube.preview, "https://video-preview.s3.yandex.net/clip1.mp4")
+        self.assertEqual(rutube.preview, "")
         self.assertEqual(youtube.publishedDate, datetime.datetime(2015, 10, 8, tzinfo=datetime.timezone.utc))
         self.assertIn("youtube-nocookie.com/embed/UUR8rQRVZig", youtube.iframe_src)
         self.assertEqual(rutube.iframe_src, "https://rutube.ru/play/embed/abc")

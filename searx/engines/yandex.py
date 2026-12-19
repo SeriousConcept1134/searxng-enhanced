@@ -207,6 +207,7 @@ def video_results(state: dict[str, t.Any]) -> list[Video]:
                 title=details.get("cleanTitle") or clip.get("relatedParams", {}).get("text", ""),
                 content=clip.get("description", ""),
                 thumbnail=_https(clip.get("preview", {}).get("posterSrc", "")),
+                preview=_https(clip.get("preview", {}).get("videoSrc", "")),
                 length=length,
                 views=details.get("views", {}).get("text", ""),
                 publishedDate=published,
