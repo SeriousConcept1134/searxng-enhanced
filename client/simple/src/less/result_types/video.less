@@ -12,8 +12,9 @@
     width: 20rem !important;
     aspect-ratio: 16 / 9 !important;
 
-    // the clip of the video preview (main/video_preview.ts) over the thumbnail
-    video.thumbnail_preview {
+    // the preview (main/video_preview.ts) over the thumbnail: a clip or an
+    // animated image
+    .thumbnail_preview {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -23,7 +24,7 @@
       transition: opacity 0.2s;
       pointer-events: none;
 
-      &.playing {
+      &.ready {
         opacity: 1;
       }
     }

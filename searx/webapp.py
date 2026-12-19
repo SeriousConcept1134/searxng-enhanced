@@ -382,6 +382,23 @@ def preview_proxify(url: str) -> str:
     return _image_proxy_url(url)
 
 
+PREVIEW_IMAGE_EXTENSIONS = ('.webp', '.gif')
+"""A preview with one of these file extensions is an animated image (e.g. the
+moving thumbnails of YouTube), else a clip (MP4, WebM)."""
+
+
+def preview_attributes(url: str) -> Markup:
+    """Attributes of the thumbnail link for the preview of a video result
+    (``data-preview``, ``data-preview-type="image"`` for an animated image),
+    nothing if the result has no preview."""
+    if not url:
+        return Markup('')
+    attributes = Markup('data-preview="{}" ').format(preview_proxify(url))
+    if urlparse(url).path.lower().endswith(PREVIEW_IMAGE_EXTENSIONS):
+        attributes += Markup('data-preview-type="image" ')
+    return attributes
+
+
 def _image_proxy_url(url: str) -> str:
     h = new_hmac(settings['server']['secret_key'], url.encode())
     return '{0}?{1}'.format(url_for('image_proxy'), urlencode(dict(url=url.encode(), h=h)))
@@ -528,7 +545,7 @@ def render(template_name: str, **kwargs):
     # helpers to create links to other pages
     kwargs['url_for'] = custom_url_for  # override url_for function in templates
     kwargs['image_proxify'] = image_proxify
-    kwargs['preview_proxify'] = preview_proxify
+    kwargs['preview_attributes'] = preview_attributes
     kwargs['favicon_url'] = favicons.favicon_url
     kwargs['cache_url'] = settings['ui']['cache_url']
     kwargs['get_result_template'] = get_result_template

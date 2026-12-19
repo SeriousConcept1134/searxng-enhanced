@@ -2,8 +2,8 @@
 # pylint: disable=missing-module-docstring,disable=missing-class-docstring,invalid-name
 
 
-from searx.result_types import LegacyResult
-from searx.results import ResultContainer
+from searx.result_types import LegacyResult, Video
+from searx.results import ResultContainer, merge_two_main_results
 from tests import SearxTestCase
 
 
@@ -58,6 +58,35 @@ class ResultContainerTestCase(SearxTestCase):
         self.assertIn(result, result_list)
         self.assertEqual(result_list[0].title, result.title)
         self.assertEqual(result_list[0].content, result.content)
+
+    def test_merge_video_preview(self):
+        """The preview of a video is merged into a result of another engine for
+        the same video, also between a typed and a legacy result."""
+        url = "https://www.youtube.com/watch?v=abc"
+        preview = "https://i.ytimg.com/an_webp/abc/mqdefault_6s.webp"
+
+        def legacy(**fields: str) -> LegacyResult:
+            result = LegacyResult(url=url, title="v", engine="youtube", template="videos.html", **fields)
+            result.normalize_result_fields()
+            return result
+
+        def typed(own_preview: str = "") -> Video:
+            result = Video(url=url, title="v", engine="yandex videos", preview=own_preview)
+            result.normalize_result_fields()
+            return result
+
+        for origin, other in (
+            (typed(), legacy(preview=preview)),
+            (legacy(), typed(preview)),
+            (typed(), typed(preview)),
+            (legacy(), legacy(preview=preview)),
+        ):
+            merge_two_main_results(origin, other)
+            self.assertEqual(origin.preview, preview)
+
+        origin = typed("https://video-preview.s3.yandex.net/own.mp4")
+        merge_two_main_results(origin, legacy(preview=preview))
+        self.assertEqual(origin.preview, "https://video-preview.s3.yandex.net/own.mp4")
 
     def test_normalize_text_types(self):
         res_none = LegacyResult(dict(url="https://example.org", title=None, content=None))

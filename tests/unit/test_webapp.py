@@ -210,12 +210,13 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
                 return template.render(
                     result=Video(url='https://v.test/1', title='v', thumbnail='https://t.test/1.jpg', preview=preview),
                     image_proxify=searx.webapp.image_proxify,
-                    preview_proxify=searx.webapp.preview_proxify,
+                    preview_attributes=searx.webapp.preview_attributes,
                 )
 
-            self.assertIn(
-                'data-preview="/image?url=https%3A%2F%2Fc.test%2Fp.mp4', render(preview='https://c.test/p.mp4')
-            )
+            clip = render(preview='https://c.test/p.mp4')
+            self.assertIn('data-preview="/image?url=https%3A%2F%2Fc.test%2Fp.mp4', clip)
+            self.assertNotIn('data-preview-type', clip)
+            self.assertIn('data-preview-type="image"', render(preview='https://i.test/an_webp/x.webp?du=3000'))
             self.assertNotIn('data-preview', render())
 
     def test_image_proxy_video_range(self):

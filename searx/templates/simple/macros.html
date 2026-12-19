@@ -5,8 +5,8 @@
     <img width="14" height="14" class="favicon" src="{{ url_for('static', filename='themes/simple/img/icons/' + favicon + '.png') }}" alt="{{ favicon }}">
 {%- endmacro %}
 
-{% macro result_open_link(url, classes='', preview='') -%}
-    <a href="{{ url }}" {% if classes %}class="{{ classes }}" {% endif %}{% if preview %}data-preview="{{ preview }}" {% endif %}{% if results_on_new_tab %}target="_blank" rel="noopener noreferrer"{% else %}rel="noreferrer"{% endif %}>
+{% macro result_open_link(url, classes='', attributes='') -%}
+    <a href="{{ url }}" {% if classes %}class="{{ classes }}" {% endif %}{{ attributes }}{% if results_on_new_tab %}target="_blank" rel="noopener noreferrer"{% else %}rel="noreferrer"{% endif %}>
 {%- endmacro %}
 
 {%- macro result_close_link() -%}
@@ -21,7 +21,7 @@
 {% macro result_thumbnail(result, image_proxify) -%}
   {%- if result.thumbnail -%}
   {%- set thumb_src = image_proxify(result.thumbnail) -%}
-  {{ result_open_link(result.url, classes='thumbnail_link', preview=preview_proxify(result.preview) if result.preview else '') -}}
+  {{ result_open_link(result.url, classes='thumbnail_link', attributes=preview_attributes(result.preview) if result.preview else '') -}}
   <img class="thumbnail_bg" src="{{ thumb_src }}" alt="" aria-hidden="true"><img class="thumbnail" src="{{ thumb_src }}" alt="" loading="lazy">{%- if result.length -%}<span class="thumbnail_length">{{ result.length }}</span>{%- endif -%}
   {{- result_close_link() -}}
   {%- endif -%}

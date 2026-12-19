@@ -10,7 +10,7 @@ from threading import RLock
 from searx import logger as log
 import searx.engines
 from searx.metrics import histogram_observe, counter_add
-from searx.result_types import Result, LegacyResult, MainResult
+from searx.result_types import Result, LegacyResult, MainResult, Video
 from searx.result_types.answer import AnswerSet, BaseAnswer
 
 
@@ -348,6 +348,15 @@ def merge_two_main_results(origin: MainResult | LegacyResult, other: MainResult 
     elif isinstance(other, LegacyResult) and isinstance(origin, LegacyResult):
         origin.defaults_from(other)
 
+    # the preview of a video (Video.preview), e.g. the moving thumbnail of
+    # YouTube for a video another engine has found, also between a typed and a
+    # legacy result (defaults_from does not merge them)
+    if not _preview(origin) and (preview := _preview(other)):
+        if isinstance(origin, LegacyResult):
+            origin["preview"] = preview
+        elif isinstance(origin, Video):
+            origin.preview = preview
+
     # add engine to list of result-engines
     origin.engines.add(other.engine or "")
 
@@ -356,3 +365,9 @@ def merge_two_main_results(origin: MainResult | LegacyResult, other: MainResult 
         if other.parsed_url and other.parsed_url.scheme.endswith("s"):
             origin.parsed_url = origin.parsed_url._replace(scheme=other.parsed_url.scheme)
             origin.url = origin.parsed_url.geturl()
+
+
+def _preview(result: MainResult | LegacyResult) -> str:
+    if isinstance(result, LegacyResult):
+        return result.get("preview") or ""
+    return getattr(result, "preview", "")
