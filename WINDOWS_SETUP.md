@@ -26,6 +26,16 @@ What changed on Linux (the Windows setup most likely has none of it yet):
   news and videos stay); engine routing through WARP, ProtonVPN or direct;
   PyPI, ecosyste.ms and Startpage active.
 
+Added on Windows on 2026-12-19, **the Linux machine needs it too** (see
+[Linux (podman)](#linux-podman)):
+
+- **WARP failover**: WARP's health check tests websites outside Cloudflare
+  (the tunnel can pass Cloudflare's own sites while all others time out).
+  `warp-watchdog` (new service, script `warp-watchdog.sh`) restarts WARP when
+  the check fails; `proxy-failover` (new service, glider) is SearXNG's default
+  route: WARP while it passes the check, else ProtonVPN (gluetun), else a
+  direct connection, back to WARP when it passes again.
+
 ## Rules
 
 1. Ask the user for the deployment folder if it is not obvious (the folder with
@@ -88,12 +98,71 @@ services:
       - WARP_SERVER=162.159.192.1
     networks:
       - searxng-net
+    # Healthy when a website outside Cloudflare is reachable through WARP: the
+    # tunnel can pass Cloudflare's own sites while all others time out
+    # (2026-12-19).  warp-watchdog restarts WARP when it is unhealthy.
     healthcheck:
-      test: ["CMD", "curl", "-x", "socks5h://localhost:9091", "https://cloudflare.com/cdn-cgi/trace"]
-      interval: 10s
-      timeout: 10s
-      retries: 5
-      start_period: 30s
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS -o /dev/null -m 8 -x socks5h://localhost:9091 http://www.msftconnecttest.com/connecttest.txt
+          || curl -fsS -o /dev/null -m 8 -x socks5h://localhost:9091 https://connectivitycheck.gstatic.com/generate_204
+      interval: 30s
+      timeout: 20s
+      retries: 3
+      start_period: 60s
+
+  proxy-failover:
+    # The default route of SearXNG (settings.yml: outgoing.proxies): WARP while
+    # it passes the check, else ProtonVPN (gluetun), else a direct connection;
+    # back to WARP when it passes the check again.  Checks every 30 sec.
+    image: nadoo/glider:latest
+    container_name: searxng-proxy-failover
+    restart: unless-stopped
+    depends_on:
+      - warp-proxy
+      - gluetun
+    command:
+      - -listen
+      - socks5://:9091
+      - -forward
+      - socks5://warp-proxy:9091#priority=300
+      - -forward
+      - http://gluetun:8888#priority=200
+      - -forward
+      - direct://#priority=100
+      - -strategy
+      - ha
+      - -check
+      - http://www.msftconnecttest.com/connecttest.txt#expect=200
+      - -checkinterval
+      - "30"
+      - -checktimeout
+      - "10"
+    networks:
+      - searxng-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+  warp-watchdog:
+    # restarts WARP when its health check fails, see warp-watchdog.sh
+    image: docker:cli
+    container_name: searxng-warp-watchdog
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    entrypoint: ["sh", "/warp-watchdog.sh"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./warp-watchdog.sh:/warp-watchdog.sh:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
 
   gluetun:
     image: qmcgaw/gluetun:latest
@@ -146,8 +215,9 @@ services:
     depends_on:
       redis:
         condition: service_started
-      warp-proxy:
-        condition: service_healthy
+      # not WARP: SearXNG has to start while WARP is down
+      proxy-failover:
+        condition: service_started
       flaresolverr:
         condition: service_started
     ports:
@@ -181,6 +251,59 @@ volumes:
   searxng-cache:
 ```
 
+### `warp-watchdog.sh`
+
+Create it next to `docker-compose.yaml`, with **LF line endings** (`sh` fails
+on CRLF). Check in the deployment folder, the result must be `False`:
+
+```powershell
+[IO.File]::ReadAllText("$PWD\warp-watchdog.sh").Contains([char]13)
+```
+
+The script:
+
+```sh
+#!/bin/sh
+# Restarts the WARP container when its health check fails: no website outside
+# Cloudflare is reachable through WARP (docker-compose.yaml, warp-proxy).  A
+# restart registers a new WARP device and builds a new tunnel.  After a restart
+# that did not help, the next one waits twice as long (5 min, 10 min .. 2 h),
+# so Cloudflare's registration service is not flooded.  Meanwhile the traffic
+# goes through the fallback routes of proxy-failover.
+
+CONTAINER="${WARP_CONTAINER:-searxng-warp}"
+CHECK_INTERVAL="${CHECK_INTERVAL:-30}"
+MIN_WAIT="${MIN_WAIT:-300}"
+MAX_WAIT="${MAX_WAIT:-7200}"
+
+log() {
+    echo "$(date -u '+%Y-%m-%d %H:%M:%S') $*"
+}
+
+wait_time=$MIN_WAIT
+log "watching $CONTAINER"
+while true; do
+    sleep "$CHECK_INTERVAL"
+    status=$(docker inspect --format '{{.State.Health.Status}}' "$CONTAINER" 2>/dev/null)
+    case "$status" in
+        healthy)
+            wait_time=$MIN_WAIT
+            ;;
+        unhealthy)
+            log "$CONTAINER is unhealthy, restarting it"
+            if docker restart "$CONTAINER" >/dev/null; then
+                log "$CONTAINER restarted, next check in ${wait_time}s"
+            else
+                log "restart of $CONTAINER failed"
+            fi
+            sleep "$wait_time"
+            wait_time=$((wait_time * 2))
+            [ "$wait_time" -gt "$MAX_WAIT" ] && wait_time=$MAX_WAIT
+            ;;
+    esac
+done
+```
+
 ## 3. `searxng\settings.yml`
 
 Make it match this reference; keep the existing `secret_key` line unchanged.
@@ -211,7 +334,8 @@ outgoing:
     db_url: /var/cache/searxng/browser_solver.db
   proxies:
     all://:
-      - socks5h://warp-proxy:9091  # container DNS name within searxng-net
+      # WARP, else ProtonVPN, else direct (docker-compose.yaml: proxy-failover)
+      - socks5h://proxy-failover:9091
   request_timeout: 15.0
 
 general:
@@ -413,6 +537,15 @@ docker compose up -d --force-recreate searxng
 '!et fox', '!pypi requests', '!bc portishead' | ForEach-Object { Test-Search $_ }   # all fast, with results
 ```
 
+Check the WARP failover:
+
+```powershell
+docker inspect searxng-warp --format '{{.State.Health.Status}}'   # healthy (after ~1 min)
+docker logs searxng-warp-watchdog                                  # "watching searxng-warp"
+# the route of the default proxy: warp=on is WARP, warp=off is the fallback
+docker exec searxng-warp curl -s -x socks5h://proxy-failover:9091 https://cloudflare.com/cdn-cgi/trace | Select-String '^warp='
+```
+
 Also open the instance in the browser: the theme (theme style menu, video
 grid, results-per-page selector) must look right after a hard refresh
 (Ctrl+F5).
@@ -427,6 +560,21 @@ docker volume ls -f dangling=true     # an old anonymous volume of /var/cache/se
 Remove dangling volumes only after showing them to the user and getting an OK.
 Remove the `*.bak` files only if the user asks.
 
+## Linux (podman)
+
+The Linux machine runs rootless podman with podman-compose. `warp-watchdog`
+uses the Docker API through a socket; there it is podman's socket:
+
+```bash
+systemctl --user enable --now podman.socket
+# in docker-compose.yaml, service warp-watchdog, instead of /var/run/docker.sock:
+#   - ${XDG_RUNTIME_DIR}/podman/podman.sock:/var/run/docker.sock
+```
+
+Podman runs the health checks with systemd timers: check that
+`podman inspect --format '{{.State.Health.Status}}' searxng-warp` shows
+`healthy` after a minute, and `podman logs searxng-warp-watchdog`.
+
 ## Troubleshooting
 
 - **A solver engine never returns results** and the FlareSolverr log shows
@@ -439,6 +587,11 @@ Remove the `*.bak` files only if the user asks.
   `/usr/local/searxng/searx/static/`; remove it (a custom logo too).
 - **An engine stays empty after errors**: engines are suspended for up to 60 s
   after an error (`search.suspended_times`); wait and retry.
+- **WARP is down**: `searxng-warp` is `unhealthy`, the searches go through
+  ProtonVPN meanwhile (`proxy-failover`). `warp-watchdog` restarts WARP (its
+  log shows the restarts), after a restart that did not help it waits longer
+  (5 min .. 2 h). If WARP stays down after several restarts, see the next
+  entry.
 - **The engines routed through WARP time out** (DuckDuckGo, Wikipedia, Google
   CSE ..) while ProtonVPN works, and the `searxng-warp` log shows
   `dns: lookup failed .. context deadline exceeded`: the WARP endpoint gets no
