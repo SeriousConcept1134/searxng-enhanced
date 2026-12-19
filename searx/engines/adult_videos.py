@@ -14,6 +14,9 @@ APIs are often unusable (a placeholder or a CDN URL that is refused).  The CDNs
 of Pornhub and RedTube deliver some thumbnails only with the site as
 ``Referer``, the image proxy sends it (``image_referers``).
 
+The results have a preview (``Video.preview``): the short clip of each site,
+played over the thumbnail while the mouse rests on it.
+
 Each site contributes its share of the results the user has selected per page
 (e.g. 2 of 10 with 5 sites), the page shows all of them.  The shares of the
 sites that fail go to the sites that have answered.  The position in the
@@ -133,19 +136,33 @@ def _eporner_url(query: str, pageno: int) -> str:
     return "https://www.eporner.com/api/v2/video/search/?" + urlencode(args)
 
 
+def _eporner_preview(thumbnail: str) -> str:
+    """Eporner's clip is next to the thumbnail, named after the numeric ID of the
+    video (the folder of the thumbnail), as Eporner's own pages build it."""
+    folder = thumbnail.rsplit("/", 1)[0]
+    video_id = folder.rsplit("/", 1)[-1]
+    return f"{folder}/{video_id}-preview.mp4" if video_id.isdigit() else ""
+
+
 def _eporner(text: str) -> list[Video]:
-    return [
-        Video(
-            url=video["url"],
-            title=video.get("title", ""),
-            thumbnail=(video.get("default_thumb") or {}).get("src", ""),
-            length=datetime.timedelta(seconds=video["length_sec"]) if video.get("length_sec") else None,
-            views=_views(video.get("views")),
-            publishedDate=_date(video.get("added")),
-            iframe_src=video.get("embed", ""),
+    videos: list[Video] = []
+    video: dict[str, t.Any]
+    for video in json.loads(text).get("videos", []):
+        default_thumb: dict[str, str] = video.get("default_thumb") or {}
+        thumbnail = default_thumb.get("src", "")
+        videos.append(
+            Video(
+                url=video["url"],
+                title=video.get("title", ""),
+                thumbnail=thumbnail,
+                preview=_eporner_preview(thumbnail),
+                length=datetime.timedelta(seconds=video["length_sec"]) if video.get("length_sec") else None,
+                views=_views(video.get("views")),
+                publishedDate=_date(video.get("added")),
+                iframe_src=video.get("embed", ""),
+            )
         )
-        for video in json.loads(text).get("videos", [])
-    ]
+    return videos
 
 
 def _pornhub_url(query: str, pageno: int) -> str:
@@ -164,6 +181,7 @@ def _pornhub(text: str) -> list[Video]:
                 url=f"https://www.pornhub.com/view_video.php?viewkey={key}",
                 title=link.get("title", ""),
                 thumbnail=eval_xpath_getindex(item, ".//img/@data-mediumthumb", 0, default=""),
+                preview=eval_xpath_getindex(item, ".//img/@data-mediabook", 0, default=""),
                 length=parse_duration_string(
                     extract_text(eval_xpath_getindex(item, './/var[contains(@class, "duration")]', 0, default=None))
                     or ""
@@ -193,6 +211,7 @@ def _redtube(text: str) -> list[Video]:
                 url=f"https://www.redtube.com/{video_id}",
                 title=title.get("title") or extract_text(title) or "",
                 thumbnail=(image.get("data-src") or image.get("data-o_thumb", "")) if image is not None else "",
+                preview=image.get("data-mediabook", "") if image is not None else "",
                 length=parse_duration_string(
                     extract_text(
                         eval_xpath_getindex(item, './/span[contains(@class, "tm_video_duration")]', 0, default=None)
@@ -234,6 +253,7 @@ def _xvideos(text: str) -> list[Video]:
                 url=urljoin("https://www.xvideos.com/", link.get("href", "")),
                 title=link.get("title") or extract_text(link) or "",
                 thumbnail=eval_xpath_getindex(block, ".//img/@data-src", 0, default=""),
+                preview=eval_xpath_getindex(block, ".//img/@data-pvv", 0, default=""),
                 length=_xvideos_length(
                     extract_text(eval_xpath_getindex(block, './/span[contains(@class, "duration")]', 0, default=None))
                     or ""
@@ -257,6 +277,8 @@ def _xhamster(text: str) -> list[Video]:
             url=video["pageURL"],
             title=video.get("title", ""),
             thumbnail=video.get("thumbURL") or video.get("imageURL", ""),
+            # trailerURL is AV1, which not all browsers play
+            preview=video.get("trailerFallbackUrl") or video.get("trailerURL", ""),
             length=datetime.timedelta(seconds=video["duration"]) if video.get("duration") else None,
             views=_views(video.get("views")),
             publishedDate=(

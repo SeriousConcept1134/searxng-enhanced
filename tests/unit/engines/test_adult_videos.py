@@ -21,7 +21,7 @@ EPORNER = json.dumps(
                 "length_sec": 649,
                 "views": 58419,
                 "added": "2026-12-03 09:54:37",
-                "default_thumb": {"src": "https://static-eu-cdn.eporner.com/thumbs/e1.jpg"},
+                "default_thumb": {"src": "https://static-eu-cdn.eporner.com/thumbs/static4/2/24/242/2420997/1_240.jpg"},
                 "embed": "https://www.eporner.com/embed/e1/",
             },
             {"url": "https://www.eporner.com/video-e2/two/", "title": "eporner two"},
@@ -32,7 +32,8 @@ EPORNER = json.dumps(
 PORNHUB = """<html><body><ul id="videoSearchResult">
 <li data-video-vkey="p1" data-video-id="1">
   <a href="/view_video.php?viewkey=p1" title="pornhub one" class="linkVideoThumb">
-    <img src="https://ei.phncdn.com/p1.jpg" data-mediumthumb="https://ei.phncdn.com/p1-medium.jpg">
+    <img src="https://ei.phncdn.com/p1.jpg" data-mediumthumb="https://ei.phncdn.com/p1-medium.jpg"
+         data-mediabook="https://kw.phncdn.com/p1.webm?hdnea=st=1~exp=2~hmac=ff">
     <var class="duration">10:37</var>
   </a>
   <span class="views"><var>2.7M</var> views</span>
@@ -45,7 +46,8 @@ PORNHUB = """<html><body><ul id="videoSearchResult">
 REDTUBE = """<html><body><div id="videolist_results_container"><ul>
 <li data-video-id="312321561">
   <a class="video_link" href="/312321561"><img class="lazy img_video_list js_thumbImageTag thumb"
-     data-src="https://pix-cdn77.rdtcdn.com/r1.jpg?validto=1&amp;hash=x" data-o_thumb="https://pix-cdn77.rdtcdn.com/r1.jpg"></a>
+     data-src="https://pix-cdn77.rdtcdn.com/r1.jpg?validto=1&amp;hash=x" data-o_thumb="https://pix-cdn77.rdtcdn.com/r1.jpg"
+     data-mediabook="https://ev-ph.rdtcdn.com/r1_fb.mp4?validto=1&amp;hash=y"></a>
   <span class="video-properties tm_video_duration">1:13:52</span>
   <a class="video-title-text js-pop" href="/312321561" title="redtube one">redtube one</a>
   <span class="info-views">2.2K</span><span class="info-views">90%</span>
@@ -56,7 +58,8 @@ REDTUBE = """<html><body><div id="videolist_results_container"><ul>
 
 XVIDEOS = """<html><body>
 <div class="thumb-block" data-id="82403169">
-  <img src="placeholder.png" data-src="https://cdn77-pic.xvideos-cdn.com/x1.jpg">
+  <img src="placeholder.png" data-src="https://cdn77-pic.xvideos-cdn.com/x1.jpg"
+       data-pvv="https://thumb-cdn77.xvideos-cdn.com/x1/preview.mp4">
   <span class="duration">1 h 5 min</span>
   <p class="title"><a href="/video.x1/xvideos_one" title="xvideos one">xvideos o..</a></p>
 </div>
@@ -77,6 +80,8 @@ XHAMSTER = (
                         "views": 7400940,
                         "created": 1700000000,
                         "thumbURL": "https://ic-vt-nss.xhcdn.com/x1.jpg",
+                        "trailerURL": "https://thumb-v3.xhcdn.com/x1.av1.mp4",
+                        "trailerFallbackUrl": "https://thumb-v3.xhcdn.com/x1.mp4",
                     }
                 ]
             }
@@ -138,12 +143,15 @@ class TestAdultVideos(SearxTestCase):
                 self.search("beach")
 
     def test_eporner(self):
-        video = adult_videos._eporner(EPORNER)[0]
+        video, without_thumbnail = adult_videos._eporner(EPORNER)
         self.assertEqual(video.length, datetime.timedelta(seconds=649))
         self.assertEqual(video.views, "58K")
         self.assertEqual(video.publishedDate, datetime.datetime(2026, 12, 3, 9, 54, 37))
-        self.assertEqual(video.thumbnail, "https://static-eu-cdn.eporner.com/thumbs/e1.jpg")
+        folder = "https://static-eu-cdn.eporner.com/thumbs/static4/2/24/242/2420997"
+        self.assertEqual(video.thumbnail, f"{folder}/1_240.jpg")
+        self.assertEqual(video.preview, f"{folder}/2420997-preview.mp4")
         self.assertEqual(video.iframe_src, "https://www.eporner.com/embed/e1/")
+        self.assertEqual(without_thumbnail.preview, "")
 
     def test_pornhub(self):
         videos = adult_videos._pornhub(PORNHUB)
@@ -151,6 +159,7 @@ class TestAdultVideos(SearxTestCase):
         self.assertEqual(videos[0].url, "https://www.pornhub.com/view_video.php?viewkey=p1")
         self.assertEqual(videos[0].title, "pornhub one")
         self.assertEqual(videos[0].thumbnail, "https://ei.phncdn.com/p1-medium.jpg")
+        self.assertEqual(videos[0].preview, "https://kw.phncdn.com/p1.webm?hdnea=st=1~exp=2~hmac=ff")
         self.assertEqual(videos[0].length, datetime.timedelta(minutes=10, seconds=37))
         self.assertEqual(videos[0].views, "2.7M")
         self.assertEqual(videos[0].iframe_src, "https://www.pornhub.com/embed/p1")
@@ -161,6 +170,7 @@ class TestAdultVideos(SearxTestCase):
         self.assertEqual(videos[0].url, "https://www.redtube.com/312321561")
         self.assertEqual(videos[0].title, "redtube one")
         self.assertEqual(videos[0].thumbnail, "https://pix-cdn77.rdtcdn.com/r1.jpg?validto=1&hash=x")
+        self.assertEqual(videos[0].preview, "https://ev-ph.rdtcdn.com/r1_fb.mp4?validto=1&hash=y")
         self.assertEqual(videos[0].length, datetime.timedelta(hours=1, minutes=13, seconds=52))
         self.assertEqual(videos[0].views, "2.2K")
         self.assertEqual(videos[0].iframe_src, "https://embed.redtube.com/?id=312321561")
@@ -171,6 +181,7 @@ class TestAdultVideos(SearxTestCase):
         self.assertEqual(videos[0].url, "https://www.xvideos.com/video.x1/xvideos_one")
         self.assertEqual(videos[0].title, "xvideos one")
         self.assertEqual(videos[0].thumbnail, "https://cdn77-pic.xvideos-cdn.com/x1.jpg")
+        self.assertEqual(videos[0].preview, "https://thumb-cdn77.xvideos-cdn.com/x1/preview.mp4")
         self.assertEqual(videos[0].length, datetime.timedelta(hours=1, minutes=5))
         self.assertEqual(videos[0].iframe_src, "https://www.xvideos.com/embedframe/x1")
 
@@ -179,6 +190,7 @@ class TestAdultVideos(SearxTestCase):
         self.assertEqual(video.length, datetime.timedelta(seconds=982))
         self.assertEqual(video.views, "7M")
         self.assertEqual(video.iframe_src, "")
+        self.assertEqual(video.preview, "https://thumb-v3.xhcdn.com/x1.mp4")
 
     def test_results_are_interleaved(self):
         """The sites that fail are left out, the results of the others are shown."""
