@@ -366,8 +366,24 @@ def image_proxify(url: str):
             return url
         return None
 
-    h = new_hmac(settings['server']['secret_key'], url.encode())
+    return _image_proxy_url(url)
 
+
+def preview_proxify(url: str) -> str:
+    """URL of a video preview (a short clip, :py:obj:`Video.preview
+    <searx.result_types.video.Video.preview>`) through the image proxy.  The
+    previews always go through the proxy: the browser does not contact the
+    sites, and some of them deliver their clips only with a Referer
+    (``image_referers``)."""
+    if not url:
+        return url
+    if url.startswith('//'):
+        url = 'https:' + url
+    return _image_proxy_url(url)
+
+
+def _image_proxy_url(url: str) -> str:
+    h = new_hmac(settings['server']['secret_key'], url.encode())
     return '{0}?{1}'.format(url_for('image_proxy'), urlencode(dict(url=url.encode(), h=h)))
 
 
@@ -512,6 +528,7 @@ def render(template_name: str, **kwargs):
     # helpers to create links to other pages
     kwargs['url_for'] = custom_url_for  # override url_for function in templates
     kwargs['image_proxify'] = image_proxify
+    kwargs['preview_proxify'] = preview_proxify
     kwargs['favicon_url'] = favicons.favicon_url
     kwargs['cache_url'] = settings['ui']['cache_url']
     kwargs['get_result_template'] = get_result_template
@@ -1096,6 +1113,10 @@ def preferences():
 app.add_url_rule('/favicon_proxy', methods=['GET'], endpoint="favicon_proxy", view_func=favicons.favicon_proxy)
 
 
+PROXIED_CONTENT_TYPES = ('image/', 'binary/octet-stream', 'video/mp4', 'video/webm')
+"""Content types the image proxy passes on: images and the video previews."""
+
+
 @app.route('/image', methods=['GET'])
 def image_proxy():
     # pylint: disable=too-many-return-statements, too-many-branches
@@ -1119,6 +1140,9 @@ def image_proxy():
         }
         if referer := image_referer(url):
             request_headers['Referer'] = referer
+        # the browser requests a video preview in ranges
+        if byte_range := sxng_request.headers.get('Range'):
+            request_headers['Range'] = byte_range
         resp, stream = http_stream(
             method="GET",
             url=url,
@@ -1131,15 +1155,13 @@ def image_proxy():
         if content_length and content_length.isdigit() and int(content_length) > maximum_size:
             return 'Max size', 400
 
-        if resp.status_code != 200:
+        if resp.status_code not in (200, 206):
             logger.debug('image-proxy: wrong response code: %i', resp.status_code)
             if resp.status_code >= 400:
                 return '', resp.status_code
             return '', 400
 
-        if not resp.headers.get('Content-Type', '').startswith('image/') and not resp.headers.get(
-            'Content-Type', ''
-        ).startswith('binary/octet-stream'):
+        if not resp.headers.get('Content-Type', '').startswith(PROXIED_CONTENT_TYPES):
             logger.debug('image-proxy: wrong content-type: %s', resp.headers.get('Content-Type', ''))
             return '', 400
 
@@ -1167,8 +1189,17 @@ def image_proxy():
             logger.debug('Exception while closing response: %s', e)
 
     try:
-        headers = dict_subset(resp.headers, {'Content-Type', 'Content-Encoding', 'Content-Length', 'Length'})
-        response = Response(stream, mimetype=resp.headers['Content-Type'], headers=headers, direct_passthrough=True)
+        headers = dict_subset(
+            resp.headers,
+            {'Content-Type', 'Content-Encoding', 'Content-Length', 'Length', 'Content-Range', 'Accept-Ranges'},
+        )
+        response = Response(
+            stream,
+            status=resp.status_code,
+            mimetype=resp.headers['Content-Type'],
+            headers=headers,
+            direct_passthrough=True,
+        )
         response.call_on_close(close_stream)
         return response
     except RequestException:

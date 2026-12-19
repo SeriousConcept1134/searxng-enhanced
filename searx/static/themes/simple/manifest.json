@@ -39,6 +39,7 @@
       "src/js/main/sidebar.ts",
       "src/js/main/engine_filter.ts",
       "src/js/main/grid.ts",
+      "src/js/main/video_preview.ts",
       "src/js/main/truncate.ts",
       "src/js/main/preferences.ts"
     ]
@@ -139,6 +140,15 @@
     "file": "chunk/DCydYe0T.min.js",
     "name": "truncate",
     "src": "src/js/main/truncate.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/js/index.ts"
+    ]
+  },
+  "src/js/main/video_preview.ts": {
+    "file": "chunk/CAezrcZB.min.js",
+    "name": "video_preview",
+    "src": "src/js/main/video_preview.ts",
     "isDynamicEntry": true,
     "imports": [
       "src/js/index.ts"

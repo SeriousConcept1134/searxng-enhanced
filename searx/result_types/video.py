@@ -23,6 +23,11 @@ class Video(MainResult, kw_only=True):
 
     template: str = "videos.html"
 
+    preview: str = ""
+    """URL of a short muted clip of the video (MP4 or WebM), played over the
+    thumbnail while the mouse rests on it.  The clip is loaded through the image
+    proxy (:py:obj:`searx.webapp.preview_proxify`)."""
+
     def __post_init__(self):
         super().__post_init__()
 

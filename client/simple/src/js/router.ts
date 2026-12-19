@@ -67,6 +67,10 @@ ready(
       void import("./main/grid.ts");
     }
 
+    if (document.querySelector("a.thumbnail_link[data-preview]")) {
+      void import("./main/video_preview.ts");
+    }
+
     if (settings.result_truncation) {
       void import("./main/truncate.ts");
     }

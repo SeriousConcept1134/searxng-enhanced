@@ -11,6 +11,22 @@
     .ltr-margin-left(0);
     width: 20rem !important;
     aspect-ratio: 16 / 9 !important;
+
+    // the clip of the video preview (main/video_preview.ts) over the thumbnail
+    video.thumbnail_preview {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+
+      &.playing {
+        opacity: 1;
+      }
+    }
   }
 
   .content {

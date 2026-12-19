@@ -8,6 +8,7 @@ from mock import Mock
 import searx.webapp
 import searx.search
 import searx.search.processors
+from searx.result_types import Video
 from searx.result_types._base import MainResult
 
 from searx.results import Timing
@@ -188,6 +189,58 @@ class ViewsTestCase(SearxTestCase):  # pylint: disable=too-many-public-methods
             searx.webapp.sxng_request.preferences = Mock(get_value=lambda name: False)  # image proxy turned off
             self.assertEqual(searx.webapp.image_proxify('https://other.test/a.jpg'), 'https://other.test/a.jpg')
             self.assertRegex(searx.webapp.image_proxify('https://cdn.r.test/a.jpg') or '', r'^/image\?url=')
+
+    def test_preview_proxify(self):
+        with searx.webapp.app.test_request_context():
+            searx.webapp.sxng_request.preferences = Mock(get_value=lambda name: False)  # image proxy turned off
+            self.assertRegex(
+                searx.webapp.preview_proxify('https://c.test/p.mp4'), r'^/image\?url=https%3A%2F%2Fc\.test'
+            )
+            self.assertEqual(searx.webapp.preview_proxify(''), '')
+
+    def test_thumbnail_with_preview(self):
+        template = searx.webapp.app.jinja_env.from_string(
+            "{% from 'simple/macros.html' import result_thumbnail with context %}"
+            "{{ result_thumbnail(result, image_proxify) }}"
+        )
+        with searx.webapp.app.test_request_context():
+            searx.webapp.sxng_request.preferences = Mock(get_value=lambda name: False)
+
+            def render(preview: str = '') -> str:
+                return template.render(
+                    result=Video(url='https://v.test/1', title='v', thumbnail='https://t.test/1.jpg', preview=preview),
+                    image_proxify=searx.webapp.image_proxify,
+                    preview_proxify=searx.webapp.preview_proxify,
+                )
+
+            self.assertIn(
+                'data-preview="/image?url=https%3A%2F%2Fc.test%2Fp.mp4', render(preview='https://c.test/p.mp4')
+            )
+            self.assertNotIn('data-preview', render())
+
+    def test_image_proxy_video_range(self):
+        url = 'https://c.test/p.mp4'
+        signature = searx.webapp.new_hmac(searx.webapp.settings['server']['secret_key'], url.encode())
+        requests = []
+
+        def stream(content_type: str, status_code: int):
+            headers = {'Content-Type': content_type, 'Content-Length': '4', 'Content-Range': 'bytes 0-3/10'}
+
+            def fake_stream(**kwargs):
+                requests.append(kwargs)
+                return Mock(status_code=status_code, headers=headers), iter([b'abcd'])
+
+            return fake_stream
+
+        self.setattr4test(searx.webapp, 'http_stream', stream('video/mp4', 206))
+        result = self.client.get('/image', query_string={'url': url, 'h': signature}, headers={'Range': 'bytes=0-3'})
+        self.assertEqual(result.status_code, 206)
+        self.assertEqual(result.headers['Content-Range'], 'bytes 0-3/10')
+        self.assertEqual(result.data, b'abcd')
+        self.assertEqual(requests[0]['headers']['Range'], 'bytes=0-3')
+
+        self.setattr4test(searx.webapp, 'http_stream', stream('text/html', 200))
+        self.assertEqual(self.client.get('/image', query_string={'url': url, 'h': signature}).status_code, 400)
 
     def test_sidebar_attributes(self):
         cookies = 'sidebar_open=images%3Asuggestions.images%3Aapis; sidebar_closed=images%3Ainfoboxes'
