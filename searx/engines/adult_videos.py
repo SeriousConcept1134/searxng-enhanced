@@ -4,13 +4,19 @@ Pornhub, RedTube, XVideos and xHamster).  The sites are searched in parallel,
 their results are interleaved.  xHamster has no embedded player (it answers its
 embed URLs with HTTP 410), its results only link to the site.
 
+The engine sends the requests itself (``engine_type: offline``), so that all
+sites are requested at once and the results arrive within the time of the
+engine (``timeout``): a site that fails or does not answer in time is left out,
+the results of the other sites are shown.
+
 Pornhub and RedTube are read from their search pages: the thumbnails of their
 APIs are often unusable (a placeholder or a CDN URL that is refused).  The CDNs
 of Pornhub and RedTube deliver some thumbnails only with the site as
 ``Referer``, the image proxy sends it (``image_referers``).
 
 Each site contributes its share of the results the user has selected per page
-(e.g. 2 of 10 with 5 sites), the page shows all of them.  The position in the
+(e.g. 2 of 10 with 5 sites), the page shows all of them.  The shares of the
+sites that fail go to the sites that have answered.  The position in the
 results of each site where the next page starts is remembered (cache), so the
 pages continue without gaps, also across the pages of the sites.
 
@@ -35,18 +41,20 @@ import itertools
 import json
 import re
 import typing as t
+from timeit import default_timer
 from urllib.parse import quote, urlencode, urljoin
 
+from curl_cffi.requests.exceptions import HTTPError
 from lxml import html
 
 from searx.enginelib import EngineCache
-from searx.network import Request, multi_requests
+from searx.network import Request, multi_requests, reset_time_for_thread, set_context_network_name
 from searx.result_types import EngineResults, Video
 from searx.utils import eval_xpath_getindex, eval_xpath_list, extract_text, humanize_number, parse_duration_string
 
 if t.TYPE_CHECKING:
     from searx.extended_types import SXNG_Response
-    from searx.search.processors import OnlineParams
+    from searx.search.processors import RequestParams
 
 about = {
     "website": None,
@@ -55,8 +63,10 @@ about = {
     "results": "JSON, HTML",
 }
 
+engine_type = "offline"
 categories = ["videos"]
 paging = True
+timeout = 8.0
 safesearch = True
 multipaging = False
 """The pages of several sites are merged, they can't be stitched together."""
@@ -67,6 +77,13 @@ sources: list[str] = ["eporner", "pornhub", "redtube", "xvideos", "xhamster"]
 image_referers = {"phncdn.com": "https://www.pornhub.com/", "rdtcdn.com": "https://www.redtube.com/"}
 """The CDN77 hosts of Pornhub and RedTube deliver the thumbnails only with the
 site as ``Referer``."""
+
+
+RESPONSE_TIME = 1.0
+"""Seconds of the engine's time kept for reading the pages of the sites."""
+
+MIN_REQUEST_TIME = 1.0
+"""No more requests are sent when less time (seconds) is left."""
 
 
 class Source(t.NamedTuple):
@@ -89,6 +106,8 @@ class Cursor(t.NamedTuple):
 
 
 CACHE: EngineCache
+NETWORK: str
+"""Name of the network of the engine (proxies ..), the name of the engine."""
 
 
 def _date(value: str | None) -> datetime.datetime | None:
@@ -260,13 +279,14 @@ SOURCES: dict[str, Source] = {
 
 
 def setup(engine_settings: dict[str, t.Any]) -> bool:
-    global CACHE  # pylint: disable=global-statement
+    global CACHE, NETWORK  # pylint: disable=global-statement
 
     unknown = set(sources) - set(SOURCES)
     if unknown:
         logger.error("unknown sources: %s", ", ".join(sorted(unknown)))
         return False
     CACHE = EngineCache(engine_settings["name"])
+    NETWORK = engine_settings["name"]
     return True
 
 
@@ -277,6 +297,22 @@ def _shares(results_on_page: int | None) -> dict[str, int | None]:
         return {name: None for name in sources}
     base, extra = divmod(results_on_page, len(sources))
     return {name: base + (i < extra) for i, name in enumerate(sources)}
+
+
+def _quotas(shares: dict[str, int | None], available: dict[str, int]) -> dict[str, int | None]:
+    """Number of results each site that has answered contributes to the page:
+    its share and the shares of the sites that have failed, as far as the
+    ``available`` results (site: results left on its page) suffice."""
+    quotas: dict[str, int | None] = {name: shares[name] for name in available}
+    missing = sum(share or 0 for name, share in shares.items() if name not in available)
+    while missing:
+        open_sites = [name for name in available if (quota := quotas[name]) is not None and available[name] > quota]
+        if not open_sites:
+            break
+        for name in open_sites[:missing]:
+            quotas[name] = (quotas[name] or 0) + 1
+        missing -= min(missing, len(open_sites))
+    return quotas
 
 
 def _cursors_key(query: str, pageno: int, shares: dict[str, int | None]) -> str:
@@ -301,67 +337,78 @@ def _cursors(query: str, pageno: int, shares: dict[str, int | None]) -> dict[str
     return cursors
 
 
-def _parse(name: str, page: "SXNG_Response | Exception") -> list[Video] | None:
+def _parse(name: str, page: "SXNG_Response | Exception") -> list[Video] | Exception:
     if isinstance(page, Exception):
         logger.warning("%s: %s", name, page)
-        return None
+        return page
     if page.status_code != 200:
         logger.warning("%s: HTTP %s", name, page.status_code)
-        return None
+        return HTTPError(f"{name}: HTTP {page.status_code}")
     try:
         return SOURCES[name].parse(page.text)
     except (ValueError, KeyError, TypeError) as e:
         logger.warning("%s: unexpected response (%s)", name, e)
-        return None
+        return e
 
 
-def _fetch(query: str, pages: dict[str, int]) -> dict[str, list[Video]]:
-    """Request the ``pages`` (site: page) in parallel."""
+def _fetch(query: str, pages: dict[str, int], deadline: float) -> tuple[dict[str, list[Video]], list[Exception]]:
+    """Request the ``pages`` (site: page) in parallel, the requests end at the
+    ``deadline``.  Returns the videos of the sites that have answered and the
+    errors of the others."""
+    remaining = deadline - default_timer()
+    if not pages or remaining < MIN_REQUEST_TIME:
+        return {}, []
     names = list(pages)
-    responses = multi_requests([Request.get(SOURCES[name].url(query, pages[name])) for name in names])
-    return {name: videos for name, page in zip(names, responses) if (videos := _parse(name, page)) is not None}
+    responses = multi_requests(
+        [Request.get(SOURCES[name].url(query, pages[name]), timeout=remaining) for name in names]
+    )
+    videos: dict[str, list[Video]] = {}
+    errors: list[Exception] = []
+    for name, page in zip(names, responses):
+        parsed = _parse(name, page)
+        if isinstance(parsed, Exception):
+            errors.append(parsed)
+        else:
+            videos[name] = parsed
+    return videos, errors
 
 
-def request(query: str, params: "OnlineParams") -> None:
+def search(query: str, params: "RequestParams") -> EngineResults:
     if params["safesearch"] or not sources:
-        params["url"] = None
-        return
-    # the first site is the request of the engine, the others are requested in
-    # parallel when its response has arrived (response)
-    cursors = _cursors(query, params["pageno"], _shares(params["results_on_page"]))
-    params["url"] = SOURCES[sources[0]].url(query, cursors[sources[0]].page)
-    params["raise_for_httperror"] = False
+        return EngineResults()
+    deadline = default_timer() + timeout - RESPONSE_TIME
+    set_context_network_name(NETWORK)
+    reset_time_for_thread()
 
-
-def response(resp: "SXNG_Response") -> EngineResults:
-    params = resp.search_params
-    query, pageno = params["query"], params["pageno"]
+    pageno = params["pageno"]
     shares = _shares(params["results_on_page"])
     cursors = _cursors(query, pageno, shares)
 
-    pages: dict[str, list[Video]] = {}
-    if (videos := _parse(sources[0], resp)) is not None:
-        pages[sources[0]] = videos
-    pages.update(_fetch(query, {name: cursors[name].page for name in sources[1:]}))
+    pages, errors = _fetch(query, {name: cursors[name].page for name in sources}, deadline)
+    if errors and not pages:
+        # no site has answered: the engine is shown as unresponsive
+        raise errors[0]
 
+    quotas = _quotas(shares, {name: len(videos) - cursors[name].offset for name, videos in pages.items()})
     # the share of a site that does not fit on its page continues on its next page
     more = {
         name: cursors[name].page + 1
         for name, videos in pages.items()
-        if shares[name] and videos and len(videos) - cursors[name].offset < (shares[name] or 0)
+        if quotas[name] and videos and len(videos) - cursors[name].offset < (quotas[name] or 0)
     }
-    following = _fetch(query, more) if more else {}
+    following, _ = _fetch(query, more, deadline)
 
     per_source: list[list[Video]] = []
     next_cursors: dict[str, list[int]] = {}
     for name in sources:
-        cursor, share = cursors[name], shares[name]
+        cursor = cursors[name]
         if name not in pages:
             # the site has failed, the next page starts at the same position
             next_cursors[name] = list(cursor)
             continue
+        quota = quotas[name]
         on_page = pages[name][cursor.offset :]
-        videos = (on_page + following.get(name, []))[:share] if share else on_page
+        videos = (on_page + following.get(name, []))[:quota] if quota else on_page
         per_source.append(videos)
         if len(videos) < len(on_page):
             next_cursors[name] = [cursor.page, cursor.offset + len(videos)]

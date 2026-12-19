@@ -96,21 +96,46 @@ class TestAdultVideos(SearxTestCase):
             set=lambda key, value, expire=None: self.cache.__setitem__(key, value),
             secret_hash=lambda name: f"hash({name})",
         )
-        for name, value in (("logger", mock.DEFAULT), ("CACHE", cache)):
+        for name, value in (
+            ("logger", mock.DEFAULT),
+            ("CACHE", cache),
+            ("NETWORK", "adult videos"),
+            ("set_context_network_name", mock.DEFAULT),
+        ):
             patcher = mock.patch.object(adult_videos, name, value, create=True)
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def test_no_search_with_safe_search(self):
-        params: dict[str, t.Any] = {"safesearch": 1, "pageno": 1}
-        adult_videos.request("beach", params)  # type: ignore
-        self.assertIsNone(params["url"])
+    @staticmethod
+    def search(query: str, pageno: int = 1, results_on_page: int | None = None, safesearch: int = 0) -> list[Video]:
+        params = {"safesearch": safesearch, "pageno": pageno, "results_on_page": results_on_page}
+        return [r for r in adult_videos.search(query, params) if isinstance(r, Video)]  # type: ignore
 
-    def test_first_source_is_the_request(self):
-        params: dict[str, t.Any] = {"safesearch": 0, "pageno": 2, "results_on_page": None}
-        adult_videos.request("beach", params)  # type: ignore
-        self.assertTrue(params["url"].startswith("https://www.eporner.com/api/v2/video/search/?query=beach"))
-        self.assertIn("page=2", params["url"])
+    def test_no_search_with_safe_search(self):
+        with mock.patch.object(adult_videos, "multi_requests") as multi_requests:
+            self.assertEqual(self.search("beach", safesearch=1), [])
+        multi_requests.assert_not_called()
+
+    def test_all_sites_at_once(self):
+        with mock.patch.object(adult_videos, "multi_requests", return_value=[]) as multi_requests:
+            self.search("beach", pageno=2)
+        requests = multi_requests.call_args.args[0]
+        self.assertEqual(len(requests), len(adult_videos.sources))
+        self.assertTrue(requests[0].url.startswith("https://www.eporner.com/api/v2/video/search/?query=beach"))
+        self.assertIn("page=2", requests[0].url)
+        for request in requests:
+            self.assertLess(request.kwargs["timeout"], adult_videos.timeout)
+
+    def test_no_request_without_time(self):
+        with mock.patch.object(adult_videos, "multi_requests") as multi_requests:
+            self.assertEqual(adult_videos._fetch("beach", {"eporner": 1}, deadline=0.0), ({}, []))
+        multi_requests.assert_not_called()
+
+    def test_error_if_no_site_answers(self):
+        responses = [TimeoutError("slow")] + [mock.Mock(text="", status_code=503)] * 4
+        with mock.patch.object(adult_videos, "multi_requests", return_value=responses):
+            with self.assertRaises(TimeoutError):
+                self.search("beach")
 
     def test_eporner(self):
         video = adult_videos._eporner(EPORNER)[0]
@@ -156,21 +181,25 @@ class TestAdultVideos(SearxTestCase):
         self.assertEqual(video.iframe_src, "")
 
     def test_results_are_interleaved(self):
-        resp = mock.Mock(
-            text=EPORNER, status_code=200, search_params={"query": "beach", "pageno": 1, "results_on_page": None}
-        )
-        others = [
+        """The sites that fail are left out, the results of the others are shown."""
+        responses = [
+            mock.Mock(text=EPORNER, status_code=200),
             mock.Mock(text=PORNHUB, status_code=200),
             ConnectionError("redtube is down"),
             mock.Mock(text="", status_code=503),
             mock.Mock(text=XHAMSTER, status_code=200),
         ]
-        with mock.patch.object(adult_videos, "multi_requests", return_value=others):
-            results = adult_videos.response(resp)
+        with mock.patch.object(adult_videos, "multi_requests", return_value=responses):
+            videos = self.search("beach")
 
-        videos = [r for r in results if isinstance(r, Video)]
-        self.assertEqual(len(videos), len(results))
         self.assertEqual([v.title for v in videos], ["eporner one", "pornhub one", "xhamster one", "eporner two"])
+
+    def test_shares_of_failed_sites(self):
+        shares: dict[str, int | None] = {"a": 4, "b": 3, "c": 3}
+        self.assertEqual(adult_videos._quotas(shares, {"a": 20, "c": 20}), {"a": 6, "c": 4})
+        self.assertEqual(adult_videos._quotas(shares, {"a": 5, "c": 20}), {"a": 5, "c": 5})
+        self.assertEqual(adult_videos._quotas(shares, {"a": 2}), {"a": 4})
+        self.assertEqual(adult_videos._quotas({"a": None, "b": None}, {"a": 20}), {"a": None})
 
     def test_pages_without_gaps(self):
         """Each site contributes its share of the results selected per page, the
@@ -197,11 +226,7 @@ class TestAdultVideos(SearxTestCase):
             mock.patch.object(adult_videos, "multi_requests", lambda requests: [page(r.url) for r in requests]),
         ):
             for pageno in range(1, 5):
-                params: dict[str, t.Any] = {"safesearch": 0, "pageno": pageno, "results_on_page": 4}
-                adult_videos.request("q", params)  # type: ignore
-                resp = page(params["url"])
-                resp.search_params = {"query": "q", "pageno": pageno, "results_on_page": 4}
-                shown.extend(str(r.url) for r in adult_videos.response(resp) if isinstance(r, Video))
+                shown.extend(str(v.url) for v in self.search("q", pageno=pageno, results_on_page=4))
 
         self.assertEqual(sorted(u for u in shown if u.startswith("a")), [f"a{i}" for i in range(8)])
         self.assertEqual(sorted(u for u in shown if u.startswith("b")), [f"b{i}" for i in range(8)])
