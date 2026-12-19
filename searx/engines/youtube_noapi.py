@@ -79,6 +79,9 @@ def parse_video_renderer(video):
 
     author = get_text_from_json(video.get('ownerText', {}))
     length = get_text_from_json(video.get('lengthText', {}))
+    # the moving thumbnail (an animated WebP) is the preview of the video
+    moving = video.get('richThumbnail', {}).get('movingThumbnailRenderer', {}).get('movingThumbnailDetails', {})
+    preview = (moving.get('thumbnails') or [{}])[0].get('url', '')
 
     return {
         'url': url,
@@ -89,6 +92,7 @@ def parse_video_renderer(video):
         'template': 'videos.html',
         'iframe_src': 'https://www.youtube-nocookie.com/embed/' + videoid + '?autoplay=0',
         'thumbnail': thumbnail,
+        'preview': preview,
     }
 
 
