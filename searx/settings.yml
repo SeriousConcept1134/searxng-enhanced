@@ -1564,7 +1564,7 @@ engines:
   - name: kickass
     engine: kickass
     base_url:
-      - https://kickasstorrents.cr
+      - https://kickass.tw
       - https://kickass.sx
     shortcut: kc
     timeout: 4.0

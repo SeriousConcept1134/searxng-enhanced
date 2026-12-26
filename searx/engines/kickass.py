@@ -14,7 +14,7 @@ from searx.utils import (
 )
 
 about = {
-    "website": 'https://kickasstorrents.cr',
+    "website": 'https://kickass.tw',
     "wikidata_id": 'Q17062285',
     "official_api_documentation": None,
     "use_official_api": False,
@@ -26,7 +26,7 @@ categories = ['files']
 paging = True
 
 # base_url can be overwritten by a list of URLs in the settings.yml
-base_url = 'https://kickasstorrents.cr'
+base_url = 'https://kickass.tw'
 
 
 def request(query, params):
