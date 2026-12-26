@@ -86,13 +86,16 @@ def _cache() -> ExpireCacheSQLite:
     global _CACHE  # pylint: disable=global-statement
     with _CACHE_LOCK:
         if _CACHE is None:
-            _CACHE = ExpireCacheSQLite.build_cache(
+            cache = ExpireCacheSQLite.build_cache(
                 ExpireCacheCfg(
                     name="SITE_NAMES",
                     db_url=get_setting("ui.site_names.db_url", "") or "",
                     MAXHOLD_TIME=EXPIRE,
                 )
             )
+            # the first access creates the tables, other threads must wait for it
+            cache.DB  # pylint: disable=pointless-statement
+            _CACHE = cache
         return _CACHE
 
 

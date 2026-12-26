@@ -3,6 +3,8 @@
 
 import os
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from unittest.mock import patch
 from urllib.parse import urlparse
 
@@ -17,6 +19,7 @@ class TestSiteNames(SearxTestCase):
         super().setUp()
         tmpdir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(tmpdir.cleanup)
+        self.tmpdir = tmpdir.name
         settings = {"ui.site_names.db_url": os.path.join(tmpdir.name, "site_names.db")}
         get_setting = patch("searx.site_names.get_setting", lambda name, default=None: settings.get(name, default))
         get_setting.start()
@@ -91,3 +94,22 @@ class TestSiteNames(SearxTestCase):
         )
         self.assertEqual(self.name("https://jlptsensei.com/"), "JLPT Sensei")
         self.assertEqual(self.name("https://fromjapan.info/"), "fromJapan")
+
+    def test_concurrent_first_access(self):
+        # the first searches after the DB was created must not fail
+        threads = 8
+        for i in range(10):
+            site_names._CACHE = None
+            barrier = Barrier(threads)
+
+            def lookup(url: str, barrier: Barrier = barrier) -> str:
+                barrier.wait()
+                return self.name(url)
+
+            db_url = os.path.join(self.tmpdir, f"concurrent_{i}.db")
+            with (
+                patch("searx.site_names.get_setting", return_value=db_url),
+                ThreadPoolExecutor(threads) as executor,
+            ):
+                names = list(executor.map(lookup, ["https://www.example.org/"] * threads))
+            self.assertEqual(names, ["Example"] * threads)

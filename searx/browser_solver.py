@@ -105,6 +105,7 @@ _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
 
 _CACHE: ExpireCacheSQLite | None = None
+_CACHE_LOCK = threading.Lock()
 
 
 def solver_url() -> str:
@@ -164,16 +165,20 @@ def _cache() -> ExpireCacheSQLite:
     """Cache of the browser's cookies and User-Agent, the key is the name of
     the engine."""
     global _CACHE  # pylint: disable=global-statement
-    if _CACHE is None:
-        _CACHE = ExpireCacheSQLite.build_cache(
-            ExpireCacheCfg(
-                name="BROWSER_SOLVER",
-                db_url=get_setting("outgoing.browser_solver.db_url", "") or "",
-                MAX_VALUE_LEN=1024 * 100,
-                MAXHOLD_TIME=CLEARANCE_EXPIRE,
+    with _CACHE_LOCK:
+        if _CACHE is None:
+            cache = ExpireCacheSQLite.build_cache(
+                ExpireCacheCfg(
+                    name="BROWSER_SOLVER",
+                    db_url=get_setting("outgoing.browser_solver.db_url", "") or "",
+                    MAX_VALUE_LEN=1024 * 100,
+                    MAXHOLD_TIME=CLEARANCE_EXPIRE,
+                )
             )
-        )
-    return _CACHE
+            # the first access creates the tables, other threads must wait for it
+            cache.DB  # pylint: disable=pointless-statement
+            _CACHE = cache
+        return _CACHE
 
 
 def apply_clearance(engine_name: str, params: "OnlineParams") -> None:

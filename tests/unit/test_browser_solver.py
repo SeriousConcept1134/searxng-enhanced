@@ -8,6 +8,8 @@ import tempfile
 import time
 import typing as t
 import urllib.error
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -338,6 +340,7 @@ class TestCache(SearxTestCase):
         super().setUp()
         tmpdir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(tmpdir.cleanup)
+        self.tmpdir = tmpdir.name
         self.db_url = os.path.join(tmpdir.name, "browser_solver.db")
         self.addCleanup(setattr, browser_solver, "_CACHE", None)
         browser_solver._CACHE = None
@@ -356,3 +359,20 @@ class TestCache(SearxTestCase):
         self.assertTrue(os.path.exists(self.db_url))
         self.assertEqual(params["headers"]["User-Agent"], "Mozilla/5.0 Chrome")
         self.assertEqual(params["cookies"], {"cf_clearance": "abc"})
+
+    def test_concurrent_first_access(self):
+        threads = 8
+        for i in range(10):
+            browser_solver._CACHE = None
+            barrier = Barrier(threads)
+
+            def lookup(engine_name: str, barrier: Barrier = barrier):
+                barrier.wait()
+                return browser_solver._cache().get(engine_name)
+
+            db_url = os.path.join(self.tmpdir, f"concurrent_{i}.db")
+            with (
+                patch("searx.browser_solver.get_setting", return_value=db_url),
+                ThreadPoolExecutor(threads) as executor,
+            ):
+                self.assertEqual(list(executor.map(lookup, ["eng"] * threads)), [None] * threads)
