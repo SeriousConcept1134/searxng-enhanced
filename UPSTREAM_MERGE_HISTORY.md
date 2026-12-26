@@ -5,6 +5,30 @@ brought into the `dev` branch of this fork.
 
 ---
 
+## 2026-12-26: Merge of upstream master `34c191342`
+
+Upstream had 20 new commits since `8394d4f5b`.  They were merged into `dev` with
+a merge commit: no conflicts, git merged `searx/settings.yml` and
+`searx/enginelib/__init__.py` (the only files changed on both sides).
+
+| Upstream commits | Notes |
+| :--- | :--- |
+| `2396f9f9c`, `06c57d66c` Python packages | curl_cffi 0.17.1, pyyaml 6.0.5, markdown-it-py 4.4.0: recreate `local/py3` (`./manage pyenv.install`) and pull the dev image. |
+| `3d7dbb6a3` remove the engine `command` | Security (remote command execution); the fork does not use it. |
+| `f1f69fe65`, `a2522c85b`, `3293be4ab`, `65d37f292`, `d8ac114e2`, `83df62b08`, `9d6818d9a`, `351ea65e1` engine fixes | yahoo, keenable, seznam, duckduckgo weather, wttr, exaapi, tiger. |
+| `7338ddb46`, `34c191342` new engines | parallelapi and yioop, both inactive. |
+| `8a0c3b7db` xpath: impersonated browser | Used by torch. |
+| `bb5d8579f` cache: no "-" and "." in table names | The caches of the fork use valid names. |
+| `f37dc91c1` Sec-Fetch headers | Only with the limiter. |
+| `5dededd83`, `b034a411c` GitHub actions | Lockfile of upstream's workflows; `fork-container.yml` keeps its pinned SHAs. |
+| `d370bd309`, `d32e8c0b9` | Contributing guide, watch script of the client. |
+
+Tested with the new packages: unit tests, linters and searches through the
+proxies of the production (Google CSE, Yandex, Brave, Yahoo, YouTube, Pinterest,
+Kickass, GitHub, Stack Overflow, Bing images, Wikipedia ..).
+
+---
+
 ## 2026-12-16: Merge of upstream master `8394d4f5b`
 
 Upstream had 1 new commit since `24d2ed53d`.  It was merged into `dev` with a
