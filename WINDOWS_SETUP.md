@@ -566,9 +566,36 @@ The Linux machine runs rootless podman with podman-compose. `warp-watchdog`
 uses the Docker API through a socket; there it is podman's socket:
 
 ```bash
-systemctl --user enable --now podman.socket
-# in docker-compose.yaml, service warp-watchdog, instead of /var/run/docker.sock:
-#   - ${XDG_RUNTIME_DIR}/podman/podman.sock:/var/run/docker.sock
+systemctl --user enable --now podman.socket   # without --now if Podman Desktop
+                                              # already provides the socket
+```
+
+In `docker-compose.yaml` the service `warp-watchdog` mounts the directory of the
+socket instead of `/var/run/docker.sock` (a mounted socket file is dead when the
+socket is recreated); `1000` is the user's UID (`id -u`):
+
+```yaml
+    security_opt:
+      - label=disable
+    environment:
+      - DOCKER_HOST=unix:///run/podman/podman.sock
+    volumes:
+      - /run/user/1000/podman:/run/podman
+      - ./warp-watchdog.sh:/warp-watchdog.sh:ro
+```
+
+Images need their full names (`docker.io/nadoo/glider:latest`,
+`docker.io/library/docker:cli`).
+
+Podman does not remove a container other containers depend on.  To recreate
+`warp-proxy`, remove its dependents first (the data of `searxng` is in the
+volume `searxng-cache`):
+
+```bash
+podman rm -f searxng searxng-proxy-failover
+podman-compose up -d --force-recreate --no-deps warp-proxy
+podman-compose up -d --no-deps proxy-failover
+podman-compose up -d --no-deps searxng
 ```
 
 Podman runs the health checks with systemd timers: check that
@@ -578,8 +605,9 @@ Podman runs the health checks with systemd timers: check that
 The video previews of `!av` (short clips over the thumbnails) are loaded from
 SearXNG's image proxy. If Caddy sends a Content-Security-Policy with
 `default-src 'none'` (the `Caddyfile` of searxng-docker), add
-`media-src 'self'` to it, else the browser refuses to play the clips. The
-Windows setup sends no Content-Security-Policy (its Caddy only proxies).
+`media-src 'self'` to it, else the browser refuses to play the clips. Both
+machines send no Content-Security-Policy: their Caddy is a separate project
+(`caddy-proxy`) that only proxies.
 
 ## Troubleshooting
 
